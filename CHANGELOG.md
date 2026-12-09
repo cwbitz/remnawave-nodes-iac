@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.0.1...v4.0.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **scripts:** resolve the ansible interpreter from either ansible binary ([#40](https://github.com/cwbitz/remnawave-nodes-iac/issues/40)) ([1fe364c](https://github.com/cwbitz/remnawave-nodes-iac/commit/1fe364c700e4423366b0f39331eb283cb5330c1a))
+
 ## [4.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.0.0...v4.0.1) (2026-12-09)
 
 
