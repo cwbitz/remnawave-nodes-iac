@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Ansible Vault operations through the vault API, not the ansible-vault CLI.
+"""Ansible Vault read/write helpers and CLI, through the vault API.
+
+`view` and `encrypt` back the Makefile's vault targets; `edit_vault.py` and
+`prune_rebuild_secrets.py` import the same helpers, so every control-node vault
+operation goes through ansible.parsing.vault instead of the ansible-vault CLI.
 
 The CLI entry point imports ansible.cli, which imports the SSH agent helper and
-therefore the deprecated cryptography DSA module. The vault API in
-ansible.parsing.vault does not load the SSH agent, so these operations stay
-clean without suppressing warnings.
+therefore the deprecated cryptography DSA module. The vault API does not load the
+SSH agent, so these operations stay clean without suppressing warnings.
 
 The vault password file is read from ANSIBLE_VAULT_PASSWORD_FILE (every
 consumer's Makefile exports it).
@@ -15,9 +18,12 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 from ansible.parsing.vault import VaultLib, VaultSecret
+
+VAULT_MARKER = b"$ANSIBLE_VAULT"
 
 
 def password_file() -> Path:
@@ -35,26 +41,67 @@ def load_lib() -> VaultLib:
     return VaultLib([("default", secret)])
 
 
-def decrypt_file(path: Path, vault: VaultLib | None = None) -> bytes:
+def is_encrypted(data: bytes) -> bool:
+    return VAULT_MARKER in data[:4096]
+
+
+def decrypt(blob: bytes, vault: VaultLib | None = None) -> bytes:
+    return (vault or load_lib()).decrypt(blob)
+
+
+def encrypt(plaintext: bytes, vault: VaultLib | None = None) -> bytes:
+    return (vault or load_lib()).encrypt(plaintext)
+
+
+def read_plaintext(path: str | Path, vault: VaultLib | None = None) -> bytes:
+    data = Path(path).read_bytes()
+    if not is_encrypted(data):
+        return data
+    return decrypt(data, vault)
+
+
+def write_encrypted(
+    path: str | Path,
+    plaintext: bytes,
+    vault: VaultLib | None = None,
+    mode: int | None = None,
+) -> None:
+    target = Path(path)
     vault = vault or load_lib()
-    return vault.decrypt(path.read_bytes())
-
-
-def write_encrypted(path: Path, plaintext: bytes, vault: VaultLib | None = None) -> None:
-    vault = vault or load_lib()
-    path.write_bytes(vault.encrypt(plaintext))
-    path.chmod(0o600)
-
-
-def encrypt_in_place(path: Path) -> None:
-    write_encrypted(path, path.read_bytes())
+    encrypted = vault.encrypt(plaintext)
+    if vault.decrypt(encrypted) != plaintext:
+        raise ValueError("the encrypted result did not decrypt back to the plaintext")
+    if mode is None:
+        mode = target.stat().st_mode & 0o777 if target.exists() else 0o600
+    handle, temporary = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "wb") as out:
+            out.write(encrypted)
+        os.chmod(temporary, mode)
+        os.replace(temporary, target)
+    except BaseException:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+        raise
 
 
 def view(path: Path) -> int:
     try:
-        sys.stdout.write(decrypt_file(path).decode("utf-8"))
+        sys.stdout.write(read_plaintext(path).decode("utf-8"))
     except Exception as error:  # noqa: BLE001 - the CLI must show a clean error
         print(f"ERROR: could not decrypt {path}: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def encrypt_file(path: Path) -> int:
+    try:
+        data = path.read_bytes()
+        if is_encrypted(data):
+            raise ValueError("the file is already encrypted")
+        write_encrypted(path, data, mode=0o600)
+    except Exception as error:  # noqa: BLE001
+        print(f"ERROR: could not encrypt {path}: {error}", file=sys.stderr)
         return 1
     return 0
 
@@ -64,14 +111,7 @@ def main() -> int:
     parser.add_argument("command", choices=["view", "encrypt"])
     parser.add_argument("vault", type=Path)
     args = parser.parse_args()
-    if args.command == "view":
-        return view(args.vault)
-    try:
-        encrypt_in_place(args.vault)
-    except Exception as error:  # noqa: BLE001
-        print(f"ERROR: could not encrypt {args.vault}: {error}", file=sys.stderr)
-        return 1
-    return 0
+    return view(args.vault) if args.command == "view" else encrypt_file(args.vault)
 
 
 if __name__ == "__main__":

@@ -304,7 +304,7 @@ edit: vault-init require-inventory ## Edit a node's vault, keys sorted; HOST=<ho
 		echo "Encrypting plaintext $$p before editing..."; \
 		$(VAULT_CLI) encrypt "$$p" >/dev/null; \
 	fi; \
-	python3 $(CURDIR)/scripts/edit_vault.py "$$p"
+	$(VAULT_PYTHON) $(CURDIR)/scripts/edit_vault.py "$$p"
 
 .PHONY: view
 view: vault-init require-inventory ## Print every node's vault, or one with HOST=<host>
