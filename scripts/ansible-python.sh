@@ -1,23 +1,30 @@
 #!/bin/sh
-# Print the interpreter that provides ansible-core, falling back to python3.
-# The vault helpers import ansible.parsing.vault, so they need this interpreter
-# instead of the ansible-vault CLI (which loads the deprecated DSA module).
+# Print the Python interpreter of the installed ansible-core.
+# Helper scripts that import ansible run under it, because the control node's
+# system python3 has no ansible module.
 set -eu
 
-real=""
-if command -v mise >/dev/null 2>&1; then
-    real=$(mise which ansible-vault 2>/dev/null || true)
-fi
-if [ -z "$real" ]; then
-    real=$(command -v ansible-vault || true)
-fi
+find_binary() {
+    name=$1
+    if command -v mise >/dev/null 2>&1; then
+        if path=$(mise which "$name" 2>/dev/null) && [ -n "$path" ]; then
+            printf '%s\n' "$path"
+            return 0
+        fi
+    fi
+    command -v "$name" 2>/dev/null || true
+}
 
-python=""
-if [ -n "$real" ]; then
-    python=$(sed -n '1s/^#!//p' "$real" 2>/dev/null | sed 's/ -E$//' || true)
-fi
-if [ -n "$python" ] && [ -x "$python" ]; then
-    printf '%s\n' "$python"
-else
-    command -v python3 || printf '%s\n' python3
-fi
+for name in ansible-playbook ansible-vault; do
+    real=$(find_binary "$name")
+    if [ -z "$real" ] || [ ! -f "$real" ]; then
+        continue
+    fi
+    interpreter=$(sed -n '1s/^#!//p' "$real" | awk '{print $1}')
+    if [ -n "$interpreter" ] && [ -x "$interpreter" ]; then
+        printf '%s\n' "$interpreter"
+        exit 0
+    fi
+done
+
+command -v python3
