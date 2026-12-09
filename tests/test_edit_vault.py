@@ -1,31 +1,12 @@
 """Coverage for ``scripts/edit_vault.py``.
 
-The tests drive the helper with a fake ``ansible-vault`` and a fake editor, so no
-real vault password or Ansible install is involved.
+The helper imports ansible.parsing.vault, so the tests run it with the
+ansible-core interpreter (skipped when it is absent) and a throwaway password
+file; no real vault is touched.
 """
 from __future__ import annotations
 
-import os
 import stat
-
-MARKER = "$ANSIBLE_VAULT;1.1;AES256\n"
-
-FAKE_VAULT = """#!/bin/sh
-cmd=$1; shift
-case "$cmd" in
-  view)
-    sed '1d' "$1"
-    ;;
-  encrypt)
-    out=$2; src=$3
-    { printf '$ANSIBLE_VAULT;1.1;AES256\\n'; cat "$src"; } > "$out"
-    ;;
-  *)
-    echo "unexpected ansible-vault command: $cmd" >&2
-    exit 2
-    ;;
-esac
-"""
 
 EDIT_WITH_TEXT = """#!/bin/sh
 printf '%s' "$FAKE_EDIT_TEXT" > "$1"
@@ -49,75 +30,67 @@ def make_executable(path):
     return path
 
 
-def setup_tools(tmp_path, write_file, editor_body):
-    vault_bin = make_executable(write_file("fake-ansible-vault", FAKE_VAULT))
-    editor = make_executable(write_file("fake-editor", editor_body))
-    return vault_bin, editor
-
-
-def vault_file(tmp_path, write_file, text=VAULT_TEXT, mode=0o600):
-    return write_file("vault.yml", MARKER + text, mode=mode)
-
-
-def test_saves_sorted_vault_and_keeps_mode(tmp_path, run_python, write_file):
-    vault_bin, editor = setup_tools(tmp_path, write_file, EDIT_WITH_TEXT)
-    path = vault_file(tmp_path, write_file)
+def test_saves_sorted_vault_and_keeps_mode(
+    tmp_path, run_ansible_python, vault_env, encrypted_vault, write_file
+):
+    editor = make_executable(write_file("fake-editor", EDIT_WITH_TEXT))
+    path = encrypted_vault(VAULT_TEXT)
     edited = VAULT_TEXT + 'vault_middle: "m"\n'
 
-    result = run_python(
+    result = run_ansible_python(
         "edit_vault.py",
         path,
-        "--ansible-vault",
-        vault_bin,
         "--editor",
         editor,
-        env={"FAKE_EDIT_TEXT": edited},
+        env={**vault_env, "TMPDIR": str(tmp_path), "FAKE_EDIT_TEXT": edited},
     )
 
     assert result.returncode == 0, result.stderr
-    content = path.read_text()
-    assert content.startswith(MARKER)
-    assert content[len(MARKER):] == (
-        '---\nvault_alpha: "a"\nvault_middle: "m"\nvault_zeta: "z"\n'
-    )
-    assert os.stat(path).st_mode & 0o777 == 0o600
+    assert path.read_bytes().startswith(b"$ANSIBLE_VAULT")
+    viewed = run_ansible_python("vault.py", "view", path, env=vault_env)
+    assert viewed.stdout == '---\nvault_alpha: "a"\nvault_middle: "m"\nvault_zeta: "z"\n'
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert not list(tmp_path.glob("vault-edit-*")), "the plaintext copy must be removed"
 
 
-def test_unchanged_edit_leaves_the_vault_untouched(tmp_path, run_python, write_file):
-    vault_bin, editor = setup_tools(tmp_path, write_file, EDIT_WITH_TEXT)
-    path = vault_file(tmp_path, write_file)
+def test_unchanged_edit_leaves_the_vault_untouched(
+    run_ansible_python, vault_env, encrypted_vault, write_file
+):
+    editor = make_executable(write_file("fake-editor", EDIT_WITH_TEXT))
+    path = encrypted_vault(VAULT_TEXT)
     before = path.read_bytes()
 
-    result = run_python(
+    result = run_ansible_python(
         "edit_vault.py",
         path,
-        "--ansible-vault",
-        vault_bin,
         "--editor",
         editor,
-        env={"FAKE_EDIT_TEXT": VAULT_TEXT},
+        env={**vault_env, "FAKE_EDIT_TEXT": VAULT_TEXT},
     )
 
     assert result.returncode == 0, result.stderr
     assert "No changes" in result.stdout
     assert path.read_bytes() == before
-    assert not list(tmp_path.glob("vault-edit-*"))
 
 
-def test_refuses_a_save_when_the_vault_changed_while_editing(tmp_path, run_python, write_file):
-    vault_bin, editor = setup_tools(tmp_path, write_file, EDIT_AND_TOUCH_VAULT)
-    path = vault_file(tmp_path, write_file)
+def test_refuses_a_save_when_the_vault_changed_while_editing(
+    tmp_path, run_ansible_python, vault_env, encrypted_vault, write_file
+):
+    editor = make_executable(write_file("fake-editor", EDIT_AND_TOUCH_VAULT))
+    path = encrypted_vault(VAULT_TEXT)
     edited = VAULT_TEXT + 'vault_new: "n"\n'
 
-    result = run_python(
+    result = run_ansible_python(
         "edit_vault.py",
         path,
-        "--ansible-vault",
-        vault_bin,
         "--editor",
         editor,
-        env={"FAKE_EDIT_TEXT": edited, "FAKE_VAULT_PATH": str(path)},
+        env={
+            **vault_env,
+            "TMPDIR": str(tmp_path),
+            "FAKE_EDIT_TEXT": edited,
+            "FAKE_VAULT_PATH": str(path),
+        },
     )
 
     assert result.returncode == 1
@@ -129,19 +102,19 @@ def test_refuses_a_save_when_the_vault_changed_while_editing(tmp_path, run_pytho
     assert "vault_new" in open(kept[0], encoding="utf-8").read()
 
 
-def test_editor_failure_aborts_without_writing(tmp_path, run_python, write_file):
-    vault_bin, editor = setup_tools(tmp_path, write_file, EDIT_FAILS)
-    path = vault_file(tmp_path, write_file)
+def test_editor_failure_aborts_without_writing(
+    run_ansible_python, vault_env, encrypted_vault, write_file
+):
+    editor = make_executable(write_file("fake-editor", EDIT_FAILS))
+    path = encrypted_vault(VAULT_TEXT)
     before = path.read_bytes()
 
-    result = run_python(
+    result = run_ansible_python(
         "edit_vault.py",
         path,
-        "--ansible-vault",
-        vault_bin,
         "--editor",
         editor,
-        env={"FAKE_EDIT_TEXT": VAULT_TEXT + 'vault_new: "n"\n'},
+        env={**vault_env, "FAKE_EDIT_TEXT": VAULT_TEXT + 'vault_new: "n"\n'},
     )
 
     assert result.returncode == 3
@@ -149,35 +122,38 @@ def test_editor_failure_aborts_without_writing(tmp_path, run_python, write_file)
     assert path.read_bytes() == before
 
 
-def test_editor_from_environment(tmp_path, run_python, write_file):
-    vault_bin, editor = setup_tools(tmp_path, write_file, EDIT_WITH_TEXT)
-    path = vault_file(tmp_path, write_file)
+def test_editor_from_environment(run_ansible_python, vault_env, encrypted_vault, write_file):
+    editor = make_executable(write_file("fake-editor", EDIT_WITH_TEXT))
+    path = encrypted_vault(VAULT_TEXT)
 
-    result = run_python(
+    result = run_ansible_python(
         "edit_vault.py",
         path,
-        "--ansible-vault",
-        vault_bin,
-        env={"EDITOR": str(editor), "FAKE_EDIT_TEXT": VAULT_TEXT + 'vault_new: "n"\n'},
+        env={
+            **vault_env,
+            "EDITOR": str(editor),
+            "FAKE_EDIT_TEXT": VAULT_TEXT + 'vault_new: "n"\n',
+        },
     )
 
     assert result.returncode == 0, result.stderr
-    assert "vault_new" in path.read_text()
+    viewed = run_ansible_python("vault.py", "view", path, env=vault_env)
+    assert "vault_new" in viewed.stdout
 
 
-def test_refuses_an_empty_edit(tmp_path, run_python, write_file):
-    vault_bin, editor = setup_tools(tmp_path, write_file, EDIT_WITH_TEXT)
-    path = vault_file(tmp_path, write_file)
+def test_refuses_an_empty_edit(
+    run_ansible_python, vault_env, encrypted_vault, write_file
+):
+    editor = make_executable(write_file("fake-editor", EDIT_WITH_TEXT))
+    path = encrypted_vault(VAULT_TEXT)
     before = path.read_bytes()
 
-    result = run_python(
+    result = run_ansible_python(
         "edit_vault.py",
         path,
-        "--ansible-vault",
-        vault_bin,
         "--editor",
         editor,
-        env={"FAKE_EDIT_TEXT": ""},
+        env={**vault_env, "FAKE_EDIT_TEXT": ""},
     )
 
     assert result.returncode == 1
@@ -185,18 +161,18 @@ def test_refuses_an_empty_edit(tmp_path, run_python, write_file):
     assert path.read_bytes() == before
 
 
-def test_refuses_a_plaintext_file(tmp_path, run_python, write_file):
+def test_refuses_a_plaintext_file(run_ansible_python, vault_env, write_file):
     path = write_file("vault.yml", VAULT_TEXT, mode=0o600)
 
-    result = run_python("edit_vault.py", path)
+    result = run_ansible_python("edit_vault.py", path, env=vault_env)
 
     assert result.returncode == 1
     assert "not an encrypted vault" in result.stderr
     assert path.read_text() == VAULT_TEXT
 
 
-def test_missing_vault_is_a_usage_error(tmp_path, run_python):
-    result = run_python("edit_vault.py", tmp_path / "absent.yml")
+def test_missing_vault_is_a_usage_error(tmp_path, run_ansible_python, vault_env):
+    result = run_ansible_python("edit_vault.py", tmp_path / "absent.yml", env=vault_env)
 
     assert result.returncode == 2
     assert "no such vault file" in result.stderr
