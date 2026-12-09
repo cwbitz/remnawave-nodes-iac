@@ -14,10 +14,7 @@ from __future__ import annotations
 
 import argparse
 import os
-import shlex
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from ansible.parsing.vault import VaultLib, VaultSecret
@@ -62,52 +59,19 @@ def view(path: Path) -> int:
     return 0
 
 
-def edit(path: Path) -> int:
-    try:
-        vault = load_lib()
-        plaintext = decrypt_file(path, vault)
-    except Exception as error:  # noqa: BLE001
-        print(f"ERROR: could not decrypt {path}: {error}", file=sys.stderr)
-        return 1
-    editor = os.environ.get("EDITOR") or os.environ.get("VISUAL") or "vi"
-    with tempfile.NamedTemporaryFile("wb", delete=False) as handle:
-        handle.write(plaintext)
-        temporary = Path(handle.name)
-    try:
-        temporary.chmod(0o600)
-        subprocess.run([*shlex.split(editor), str(temporary)], check=True)
-        updated = temporary.read_bytes()
-        if updated == plaintext:
-            print(f"vault unchanged: {path}", file=sys.stderr)
-            return 0
-        write_encrypted(path, updated, vault)
-        print(f"vault updated: {path}", file=sys.stderr)
-        return 0
-    except subprocess.CalledProcessError as error:
-        print(f"ERROR: the editor exited with status {error.returncode}", file=sys.stderr)
-        return error.returncode
-    except Exception as error:  # noqa: BLE001
-        print(f"ERROR: could not write {path}: {error}", file=sys.stderr)
-        return 1
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["view", "edit", "encrypt"])
+    parser.add_argument("command", choices=["view", "encrypt"])
     parser.add_argument("vault", type=Path)
     args = parser.parse_args()
     if args.command == "view":
         return view(args.vault)
-    if args.command == "encrypt":
-        try:
-            encrypt_in_place(args.vault)
-        except Exception as error:  # noqa: BLE001
-            print(f"ERROR: could not encrypt {args.vault}: {error}", file=sys.stderr)
-            return 1
-        return 0
-    return edit(args.vault)
+    try:
+        encrypt_in_place(args.vault)
+    except Exception as error:  # noqa: BLE001
+        print(f"ERROR: could not encrypt {args.vault}: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
