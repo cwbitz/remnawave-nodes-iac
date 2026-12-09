@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.0.0...v4.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **vault:** read vaults through the Ansible vault API ([#37](https://github.com/cwbitz/remnawave-nodes-iac/issues/37)) ([1418796](https://github.com/cwbitz/remnawave-nodes-iac/commit/1418796360663597c052ed412e98e19269b9b668))
+
 ## [4.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v3.0.0...v4.0.0) (2026-11-21)
 
 
