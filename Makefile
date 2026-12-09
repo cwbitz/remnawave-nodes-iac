@@ -30,6 +30,8 @@ $(foreach v,HOST IP PORT,$(if $(filter environment,$(origin $(v))),$(warning $(v
 REBUILD ?=
 
 export ANSIBLE_VAULT_PASSWORD_FILE := $(HOME)/.config/projects/remnawave-nodes-iac/ansible_vault_password
+VAULT_PYTHON := $(shell $(CURDIR)/scripts/ansible-python.sh)
+VAULT_CLI := $(VAULT_PYTHON) $(CURDIR)/scripts/vault.py
 
 VAULT_PASSWORD_HINT := ERROR: Ansible Vault cannot decrypt this file - the password in $(ANSIBLE_VAULT_PASSWORD_FILE) is missing or incorrect. Restore the original password, or re-encrypt the vault file with the current one.
 
@@ -195,7 +197,7 @@ prep: vault-init ## Scaffold a node: inventory entry and host_vars pair; HOST=<h
 	if [ ! -e $(INVENTORY_DIR)/host_vars/$$host/vault.yml ]; then python3 $(CURDIR)/scripts/render_clean_template.py --strip-blank-lines $(INVENTORY_DIR)/host_vars/example/vault.yml.example $(INVENTORY_DIR)/host_vars/$$host/vault.yml; fi; \
 	if grep -q 'ANSIBLE_VAULT' $(INVENTORY_DIR)/host_vars/$$host/vault.yml; then :; else \
 		echo "Encrypting $(INVENTORY_DIR)/host_vars/$$host/vault.yml..."; \
-		ansible-vault encrypt $(INVENTORY_DIR)/host_vars/$$host/vault.yml; \
+		$(VAULT_CLI) encrypt $(INVENTORY_DIR)/host_vars/$$host/vault.yml; \
 	fi; \
 	chmod 0600 $(INVENTORY_DIR)/host_vars/$$host/vault.yml; \
 	entry=$$(python3 $(CURDIR)/scripts/ensure_inventory_host.py "$(INV)" "$$host" --group remnanodes --ansible-host "$$ip" $(if $(PORT),--ansible-port "$(PORT)") $(if $(FORCE),--force)); \
@@ -267,8 +269,8 @@ vault-init:
 	for c in $$(find "$(INVENTORY_DIR)" -type f -name 'vault*.yml' 2>/dev/null); do \
 		if head -c 16 "$$c" | grep -q 'ANSIBLE_VAULT'; then f="$$c"; break; fi; \
 	done; \
-	if [ -n "$$f" ] && command -v ansible-vault >/dev/null 2>&1; then \
-		ansible-vault view "$$f" >/dev/null 2>&1 \
+	if [ -n "$$f" ]; then \
+		$(VAULT_CLI) view "$$f" >/dev/null \
 			|| { printf '%s\n' "$(VAULT_PASSWORD_HINT)" >&2; exit 1; }; \
 	fi
 
@@ -300,7 +302,7 @@ edit: vault-init require-inventory ## Edit a node's vault, keys sorted; HOST=<ho
 	if [ ! -f "$$p" ]; then echo "No such vault file: $$p" >&2; exit 1; fi; \
 	if grep -q 'ANSIBLE_VAULT' "$$p"; then :; else \
 		echo "Encrypting plaintext $$p before editing..."; \
-		ansible-vault encrypt "$$p" >/dev/null; \
+		$(VAULT_CLI) encrypt "$$p" >/dev/null; \
 	fi; \
 	python3 $(CURDIR)/scripts/edit_vault.py "$$p"
 
@@ -316,7 +318,7 @@ view: vault-init require-inventory ## Print every node's vault, or one with HOST
 		printf '\n\033[1m== %s ==\033[0m\n' "$$p"; \
 		if [ ! -f "$$p" ]; then echo "(missing)"; continue; fi; \
 		if grep -q 'ANSIBLE_VAULT' "$$p"; then \
-			ansible-vault view "$$p" 2>/dev/null \
+			$(VAULT_CLI) view "$$p" \
 				|| { printf '%s\n' "$(VAULT_PASSWORD_HINT)" >&2; exit 1; }; \
 		else cat "$$p"; fi; \
 	done
