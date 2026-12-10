@@ -50,6 +50,18 @@ mirrors:
   docker_registry: []
 
 # ==============================================================================
+# Host IPv6 (dual-stack capability)
+# ==============================================================================
+# The Panel's config profile listens on `::` for both families, which only works
+# on a host whose kernel has IPv6 enabled and whose `::` sockets also accept IPv4
+# (net.ipv6.bindv6only=0). Set this true on a node that must serve IPv6: the
+# bootstrap writes both switches to /etc/sysctl.d/99-remnawave-ipv6.conf, applies
+# them, and fails when the kernel cannot honour them (no IPv6 support, or
+# ipv6.disable=1 on the boot cmdline, which needs a reboot). false leaves the host
+# untouched and only warns when bindv6only would break a `::` listener.
+ipv6_enabled: false
+
+# ==============================================================================
 # Host firewall
 # ==============================================================================
 # Default-deny inbound (a dedicated nftables table). Opt-in per host; set

@@ -43,6 +43,13 @@ toggle `false` everywhere a node is expected to serve traffic.
   [`firewall.md`](firewall.md). The Xray inbounds the Panel pushes are public by
   design; declare their ports there.
 
+Inbound IPv6 is Panel-side: the config profile's inbounds must listen on `::`
+rather than `0.0.0.0`, which is owned by `docker-stack-iac`. The host side of that
+listener — kernel IPv6 enabled and `net.ipv6.bindv6only=0` so the same socket
+still accepts IPv4 — is `ipv6_enabled` in the host's `main.yml` (see
+[`host-bootstrap.md`](host-bootstrap.md)). `roles/firewall` already covers both
+families through its `table inet`.
+
 ## Changing inputs
 
 Changing `NODE_PORT` / `SECRET_KEY` re-renders the compose file and recreates the
