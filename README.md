@@ -38,7 +38,9 @@ Panel, the management URL + a setup key for the overlay).
 1. **Host bootstrap** (`playbooks/bootstrap.yml`, `make deploy`): probes
    the SSH identities `iac → admin → root`, creates the
    least-privilege `iac` automation account (NOPASSWD sudo) when needed, and installs Docker
-   Engine + the Compose v2 plugin. Optionally sets APT/Docker registry mirrors.
+   Engine + the Compose v2 plugin. Optionally sets APT/Docker registry mirrors
+   and the kernel IPv6 switches (`ipv6_enabled`) that the Panel's dual-stack
+   `listen: "::"` profile depends on.
 2. **Overlay** (`roles/agent`, `netbird.enabled`): joins the host to the NetBird
    mesh so the Panel and the central Prometheus/Alloy reach it with no public
    port.

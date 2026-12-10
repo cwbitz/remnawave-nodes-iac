@@ -199,6 +199,118 @@
         name: "{{ timezone }}"
       when: timezone | default('', true) | trim | length > 0
 
+    - name: "Bootstrap | Resolve the IPv6 settings"
+      ansible.builtin.set_fact:
+        bootstrap_ipv6_enabled: "{{ ipv6_enabled | default(false) | bool }}"
+        bootstrap_ipv6_interface: "{{ (ansible_default_ipv4 | default({}, true)).interface | default('', true) }}"
+
+    - name: "Bootstrap | Resolve the IPv6 sysctl keys"
+      ansible.builtin.set_fact:
+        bootstrap_ipv6_sysctls: >-
+          {{ ['net.ipv6.conf.all.disable_ipv6',
+              'net.ipv6.conf.default.disable_ipv6',
+              'net.ipv6.bindv6only']
+             + (['net.ipv6.conf.' ~ bootstrap_ipv6_interface ~ '.disable_ipv6']
+                if bootstrap_ipv6_interface | length > 0 else []) }}
+
+    - name: "Bootstrap | Read the kernel command line"
+      ansible.builtin.command:
+        argv: [cat, /proc/cmdline]
+      register: bootstrap_cmdline
+      changed_when: false
+
+    - name: "Bootstrap | Assert the kernel does not disable IPv6"
+      ansible.builtin.assert:
+        that:
+          - "'ipv6.disable=1' not in bootstrap_cmdline.stdout"
+        fail_msg: >-
+          ipv6_enabled is true, but {{ inventory_hostname }} booted with
+          ipv6.disable=1 on the kernel command line, so IPv6 cannot be enabled at
+          runtime. Remove that parameter from the bootloader/kernel cmdline,
+          reboot, then re-run; a config profile that listens on `::` cannot serve
+          this host while IPv6 is off.
+        quiet: true
+      when: bootstrap_ipv6_enabled
+
+    - name: "Bootstrap | Stat the kernel IPv6 table"
+      ansible.builtin.stat:
+        path: /proc/net/if_inet6
+      register: bootstrap_ipv6_table
+      when: bootstrap_ipv6_enabled
+
+    - name: "Bootstrap | Assert the kernel has IPv6 support"
+      ansible.builtin.assert:
+        that:
+          - bootstrap_ipv6_table.stat.exists | default(false)
+        fail_msg: >-
+          ipv6_enabled is true, but {{ inventory_hostname }} has no
+          /proc/net/if_inet6: the running kernel has no IPv6 support. Boot a
+          kernel built with CONFIG_IPV6 (the distribution kernel does) and
+          re-run.
+        quiet: true
+      when: bootstrap_ipv6_enabled
+
+    - name: "Bootstrap | Apply the IPv6 sysctl settings"
+      ansible.posix.sysctl:
+        name: "{{ item }}"
+        value: "0"
+        state: present
+        sysctl_file: /etc/sysctl.d/99-remnawave-ipv6.conf
+        sysctl_set: true
+      loop: "{{ bootstrap_ipv6_sysctls }}"
+      loop_control:
+        label: "{{ item }}"
+      when: bootstrap_ipv6_enabled
+
+    - name: "Bootstrap | Read the kernel IPv6 switches"
+      ansible.builtin.command:
+        argv: [cat, "{{ item }}"]
+      loop:
+        - /proc/sys/net/ipv6/conf/all/disable_ipv6
+        - /proc/sys/net/ipv6/bindv6only
+      register: bootstrap_ipv6_switches
+      changed_when: false
+      failed_when: false
+
+    - name: "Bootstrap | Read the kernel IPv6 interfaces"
+      ansible.builtin.command:
+        argv: [cat, /proc/net/if_inet6]
+      register: bootstrap_ipv6_interfaces
+      changed_when: false
+      failed_when: false
+
+    - name: "Bootstrap | Assert the node can run a dual-stack listener"
+      ansible.builtin.assert:
+        that:
+          - (bootstrap_ipv6_switches.results[0].stdout | default('') | trim) == '0'
+          - (bootstrap_ipv6_switches.results[1].stdout | default('') | trim) == '0'
+          - bootstrap_ipv6_interface in (bootstrap_ipv6_interfaces.stdout | default(''))
+        fail_msg: >-
+          ipv6_enabled is true, so {{ inventory_hostname }} must serve the config
+          profile's `listen: "::"` for both families, but
+          net.ipv6.conf.all.disable_ipv6={{ bootstrap_ipv6_switches.results[0].stdout | default('?') | trim }},
+          net.ipv6.bindv6only={{ bootstrap_ipv6_switches.results[1].stdout | default('?') | trim }},
+          and {{ bootstrap_ipv6_interface }} is
+          {{ 'not ' if bootstrap_ipv6_interface not in (bootstrap_ipv6_interfaces.stdout | default('')) else '' }}listed
+          in /proc/net/if_inet6. The role writes both switches to
+          /etc/sysctl.d/99-remnawave-ipv6.conf; a kernel that still reports them
+          wrong needs the boot-time settings fixed, and a host that only serves
+          IPv4 should set ipv6_enabled: false.
+        quiet: true
+      when: bootstrap_ipv6_enabled
+
+    - name: "Bootstrap | Warn when a dual-stack listener would break IPv4"
+      ansible.builtin.debug:
+        msg: >-
+          ipv6_enabled is false and net.ipv6.bindv6only is
+          {{ bootstrap_ipv6_switches.results[1].stdout | default('?') | trim }}:
+          a config profile that listens on `::` would accept IPv6 only and drop
+          every IPv4 client. Set ipv6_enabled: true to manage and verify the
+          switch.
+      when:
+        - not (bootstrap_ipv6_enabled | bool)
+        - (bootstrap_ipv6_switches.results[1].stdout | default('') | trim) not in ['', '0']
+
     - name: "Bootstrap | Validate the APT mirror settings"
       ansible.builtin.assert:
         that:

@@ -33,6 +33,35 @@ host at a time.
    `/etc/apt/sources.list.d/remnawave-mirror.list`.
 5. **Authorizes configured SSH public keys** (`host_<id>_ssh_pubkey_file` in the
    host's `main.yml`).
+6. **Optionally enforces the kernel IPv6 switches** (`ipv6_enabled`, default
+   `false`): writes `net.ipv6.conf.all.disable_ipv6=0`,
+   `net.ipv6.conf.default.disable_ipv6=0`,
+   `net.ipv6.conf.<default interface>.disable_ipv6=0` and
+   `net.ipv6.bindv6only=0` to `/etc/sysctl.d/99-remnawave-ipv6.conf`, applies
+   them, and fails when the kernel cannot honour them (see *IPv6*).
+
+## IPv6
+
+The Panel's config profile serves both families from one listener
+(`"listen": "::"`), so a node that must carry IPv6 needs three independent
+pieces, each owned by a different layer:
+
+| Piece | Owner | Fails how |
+|---|---|---|
+| Kernel IPv6 enabled and `net.ipv6.bindv6only=0` | this project (`ipv6_enabled`) | Xray cannot bind `::` (node offline) when IPv6 is off; with `bindv6only=1` the listener silently accepts IPv6 only, so every IPv4 client is lost |
+| `"listen": "::"` in the config profile | `docker-stack-iac` (Panel) | the inbounds stay IPv4-only |
+| A reachable address (A/AAAA or an IPv6 literal) | the operator's DNS / Panel host | clients never try the family |
+
+`ipv6_enabled: true` makes the host side declarative and gated: the run fails
+with an actionable message when the kernel has no IPv6 support or booted with
+`ipv6.disable=1` on the cmdline (that one needs a reboot, which the role never
+triggers). With the knob `false` the host is left untouched; the run only warns
+when `bindv6only` is non-zero, because a `::` profile would then drop IPv4
+clients.
+
+Enabling the kernel stack does not give the node an IPv6 address or make it carry
+IPv6 destinations; that is the operator's provider block plus the Panel/DNS
+configuration.
 
 ## Identity wiring
 
