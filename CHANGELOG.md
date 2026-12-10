@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.0.2...v4.1.0) (2026-12-10)
+
+
+### Features
+
+* **bootstrap:** gate the kernel IPv6 switches a dual-stack listener needs ([#42](https://github.com/cwbitz/remnawave-nodes-iac/issues/42)) ([1b05b02](https://github.com/cwbitz/remnawave-nodes-iac/commit/1b05b021c4331bbaf6c83d733b5c7e5901b4dcec))
+
 ## [4.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.0.1...v4.0.2) (2026-12-09)
 
 
