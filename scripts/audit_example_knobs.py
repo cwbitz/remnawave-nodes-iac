@@ -40,7 +40,7 @@ WIRING = {
 }
 EXTRA = {
     "mirrors", "ssh_keys", "allow_root_login", "timezone",
-    "create_admin_user", "admin_username", "is_test_host",
+    "create_admin_user", "admin_username", "is_test_host", "ipv6_enabled",
 }
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\s+(.*))?$")

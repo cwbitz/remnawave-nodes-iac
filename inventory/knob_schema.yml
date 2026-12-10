@@ -23,6 +23,7 @@ operator_knob_schema:
               | map(attribute='privkey', default='') | select('string') | list | length)
              == (ssh_keys | length)))
   install_docker: "install_docker is not defined or install_docker is boolean"
+  ipv6_enabled: "ipv6_enabled is not defined or ipv6_enabled is boolean"
   mirrors: >-
     mirrors is not defined
     or ((mirrors is mapping)
