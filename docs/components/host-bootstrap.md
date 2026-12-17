@@ -23,15 +23,15 @@ host at a time.
    `https://get.docker.com`). `install_docker: false` skips the install and fails
    with guidance when Docker is missing.
 4. **Optionally sets the clock and mirrors** (each a no-op unless set):
-   `timezone` (an existing IANA zone), `mirrors.apt` (the Debian suite root,
-   ending in `/debian`; the security suite derives from it) and
-   `mirrors.docker_registry`. The mirror replaces the distro sources: every
-   distro definition (`/etc/apt/sources.list`, plus the `*.list` / `*.sources`
-   entries in `/etc/apt/sources.list.d` signed by the Debian or Ubuntu archive
-   keyring — the deb822 layout Debian 13 ships) is backed up once as
-   `<file>.bak.bootstrap` and then disabled; third-party repositories keep their
-   own definitions. The mirror is rendered to
-   `/etc/apt/sources.list.d/remnawave-mirror.list`.
+   `timezone` (an existing IANA zone; symlinked zoneinfo entries such as `UTC`
+   are followed), `mirrors.apt` (the Debian suite root, ending in `/debian`; the
+   security suite derives from it) and `mirrors.docker_registry`. The mirror
+   replaces the distro sources: every distro definition
+   (`/etc/apt/sources.list`, plus the `*.list` / `*.sources` entries in
+   `/etc/apt/sources.list.d` signed by the Debian or Ubuntu archive keyring — the
+   deb822 layout Debian 13 ships) is backed up once as `<file>.bak.bootstrap` and
+   then disabled; third-party repositories keep their own definitions. The mirror
+   is rendered to `/etc/apt/sources.list.d/remnawave-mirror.list`.
 5. **Authorizes configured SSH public keys** (`users.<id>.ssh.public_key` in the
    host's `main.yml`; only the configured admin account is included when
    `users.admin.create` is true).
