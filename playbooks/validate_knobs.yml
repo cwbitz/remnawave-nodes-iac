@@ -39,6 +39,82 @@
       loop_control:
         label: "{{ item.key }}"
 
+    - name: Read the host's operator knob file
+      ansible.builtin.slurp:
+        src: "{{ inventory_dir }}/host_vars/{{ inventory_hostname }}/main.yml"
+      register: operator_hostvars_raw
+      failed_when: false
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_become: false
+
+    - name: Resolve nested knob prefixes
+      ansible.builtin.set_fact:
+        operator_nested_prefixes: >-
+          {%- set ns = namespace(p=[]) -%}
+          {%- for k in operator_knob_nested.keys() -%}
+          {%-   set parts = k.split('.') -%}
+          {%-   for n in range(1, parts | length) -%}
+          {%-     set pref = parts[:n] | join('.') -%}
+          {%-     if pref not in ns.p -%}{%- set ns.p = ns.p + [pref] -%}{%- endif -%}
+          {%-   endfor -%}
+          {%- endfor -%}
+          {{ ns.p | sort }}
+
+    - name: Collect unknown operator knobs
+      ansible.builtin.set_fact:
+        operator_hostvars_data: >-
+          {{ ((operator_hostvars_raw.content | default('') | b64decode) | from_yaml | default({}, true))
+             if (operator_hostvars_raw.content is defined) else {} }}
+        operator_unknown_top: >-
+          {{ (((operator_hostvars_raw.content | default('') | b64decode) | from_yaml | default({}, true)) | default({}, true)).keys()
+             | difference(operator_knob_schema.keys() | list) | sort }}
+        operator_unknown_nested: >-
+          {%- set ns = namespace(errors=[]) -%}
+          {%- for prefix in operator_nested_prefixes -%}
+          {%-   set cur = namespace(value=((operator_hostvars_raw.content | default('') | b64decode) | from_yaml | default({}, true))) -%}
+          {%-   set ok = namespace(valid=true) -%}
+          {%-   for seg in prefix.split('.') -%}
+          {%-     if ok.valid and cur.value is mapping and seg in cur.value -%}
+          {%-       set cur.value = cur.value[seg] -%}
+          {%-     else -%}
+          {%-       set ok.valid = false -%}
+          {%-     endif -%}
+          {%-   endfor -%}
+          {%-   if ok.valid and cur.value is mapping -%}
+          {%-     set dotted = prefix ~ '.' -%}
+          {%-     set off = dotted | length -%}
+          {%-     set allowed = namespace(items=[]) -%}
+          {%-     for nk in operator_knob_nested.keys() -%}
+          {%-       if nk.startswith(dotted) -%}
+          {%-         set child = nk[off:].split('.') | first -%}
+          {%-         if child not in allowed.items -%}
+          {%-           set allowed.items = allowed.items + [child] -%}
+          {%-         endif -%}
+          {%-       endif -%}
+          {%-     endfor -%}
+          {%-     for k in cur.value.keys() -%}
+          {%-       if k not in allowed.items -%}
+          {%-         set ns.errors = ns.errors + [prefix ~ '.' ~ k] -%}
+          {%-       endif -%}
+          {%-     endfor -%}
+          {%-   endif -%}
+          {%- endfor -%}
+          {{ ns.errors | sort }}
+
+    - name: Reject unknown operator knobs
+      ansible.builtin.assert:
+        that:
+          - operator_unknown_top | length == 0
+          - operator_unknown_nested | length == 0
+        fail_msg: >-
+          {{ inventory_hostname }}: unknown operator knob(s):
+          {{ (operator_unknown_top + operator_unknown_nested) | join(', ') }}.
+          Allowed keys are declared in inventory/host_vars/example/main.yml and
+          inventory/knob_schema.yml; remove or fix the named key(s).
+        quiet: true
+
     - name: Reject the removed monitoring master switch
       ansible.builtin.assert:
         that:
