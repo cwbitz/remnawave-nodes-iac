@@ -28,12 +28,10 @@
     that:
       - (overlay_ip | default('', true) | length) > 0
     fail_msg: >-
-      node_exporter and CrowdSec bind the NetBird overlay address, so the agent
+      The monitoring components bind the NetBird overlay address, so the agent
       must be enabled (netbird.enabled, default false) and joined before the
-      monitoring components can start.
-  when:
-    - (node_exporter_enabled | bool or crowdsec_enabled | bool)
-    - not ansible_check_mode
+      monitoring stack can start.
+  when: not ansible_check_mode
 
 
 - name: "Monitoring | Ensure gnupg is present"
@@ -381,7 +379,7 @@
         listen_port: 6060
       api:
         server:
-          listen_uri: "0.0.0.0:8080"
+          listen_uri: "127.0.0.1:8080"
     owner: root
     group: root
     mode: "0640"

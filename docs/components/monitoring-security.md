@@ -13,7 +13,8 @@ one component is enabled and is retired when all three are off. Reached via
   no local listener. A systemd drop-in waits for the overlay before starting it,
   so the bind survives a reboot.
 - `crowdsec` — log-based detection (SSH brute force, scans) from the systemd
-  journal (no rsyslog needed); its metrics listen on `:6060` on the overlay.
+  journal (no rsyslog needed); its metrics listen on `:6060` on the overlay and
+  its LAPI listens on `127.0.0.1:8080` for the local bouncer/importer.
 - `crowdsec-firewall-bouncer` — enforces CrowdSec decisions via nftables. **Not a
   base firewall**: it only acts on CrowdSec decisions (the base firewall is
   `roles/firewall`, see [`firewall.md`](firewall.md)).
@@ -25,6 +26,7 @@ one component is enabled and is retired when all three are off. Reached via
   `monitoring.alloy.prometheus_remote_write_url` set it also scrapes
   `:9100`/`:6060` locally every `monitoring.alloy.scrape_interval` (15s) and
   remote-writes the samples to the central Prometheus, tagged `source="agent"`.
+  Its own metrics/HTTP endpoint listens on the overlay address (`:12345`).
   Both write knobs are **bases**: the role appends `/loki/api/v1/push` and
   `/api/v1/write`, so a value that already carries one of those paths is
   rejected by the knob gate.
