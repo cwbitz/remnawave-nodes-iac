@@ -1,5 +1,25 @@
 # Changelog
 
+## [5.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.1.0...v5.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* **access:** adopt the shared users and sshd policy contract ([#46](https://github.com/cwbitz/remnawave-nodes-iac/issues/46))
+
+### Features
+
+* **access:** adopt the shared users and sshd policy contract ([#46](https://github.com/cwbitz/remnawave-nodes-iac/issues/46)) ([12b2951](https://github.com/cwbitz/remnawave-nodes-iac/commit/12b295100fb2899b2b7e3e03793d7bfa7e9fa9b4))
+
+
+### Bug Fixes
+
+* **bootstrap:** follow symlinked IANA timezone zones ([#48](https://github.com/cwbitz/remnawave-nodes-iac/issues/48)) ([c7ee9da](https://github.com/cwbitz/remnawave-nodes-iac/commit/c7ee9da73d9bee1cead4dfdaf47827d695e9e4da))
+* **ci:** treat pre-1.0 minor bumps as potentially breaking ([#44](https://github.com/cwbitz/remnawave-nodes-iac/issues/44)) ([f7907e4](https://github.com/cwbitz/remnawave-nodes-iac/commit/f7907e4571eb11dce70b61fc35012a39ed746ad6))
+* **knobs:** reject unknown operator knob keys ([#49](https://github.com/cwbitz/remnawave-nodes-iac/issues/49)) ([0062129](https://github.com/cwbitz/remnawave-nodes-iac/commit/0062129ec00bb63c2a6d05c0851a7b68baccf92e))
+* **monitoring:** bind monitoring listeners to the overlay and loopback ([#47](https://github.com/cwbitz/remnawave-nodes-iac/issues/47)) ([289471e](https://github.com/cwbitz/remnawave-nodes-iac/commit/289471e77f52362d2aa1f501a9059517f6b25a6c))
+* **vault:** fail view and edit with recovery guidance when the vault is missing ([#50](https://github.com/cwbitz/remnawave-nodes-iac/issues/50)) ([5d1315f](https://github.com/cwbitz/remnawave-nodes-iac/commit/5d1315f9cc762b8281cc4299d23c05c18c4ef0d1))
+
 ## [4.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.0.2...v4.1.0) (2026-12-10)
 
 
