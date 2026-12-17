@@ -1,0 +1,152 @@
+---
+- name: "Users | Validate the identity map"
+  ansible.builtin.assert:
+    that:
+      - users is mapping
+      - users.keys() | difference(['root', 'iac', 'admin']) | length == 0
+      - users.root is mapping
+      - users.iac is mapping
+      - users.admin is mapping
+      - users.root.keys() | difference(['ssh']) | length == 0
+      - users.iac.keys() | difference(['ssh', 'uid', 'gid']) | length == 0
+      - users.admin.keys() | difference(['create', 'name', 'ssh']) | length == 0
+      - (users.admin.create | default(false)) is boolean
+      - users.admin.name is string and users.admin.name is match('^[a-z_][a-z0-9_-]*$')
+      - (users.iac.uid | default(6000)) is integer
+      - (users.iac.gid | default(6000)) is integer
+    fail_msg: >-
+      users must map root/iac/admin; root and iac are fixed accounts and need
+      no name/account, admin has create/name plus ssh, and iac carries uid/gid.
+    quiet: true
+
+- name: "Users | Validate every identity"
+  ansible.builtin.assert:
+    that:
+      - (item.value.ssh | default({}, true)) is mapping
+      - >-
+        (item.value.ssh.keys() | default([]) | difference(
+          ['public_key', 'private_key'] if item.key != 'admin' else ['public_key']
+        ) | length) == 0
+      - item.value.ssh.public_key is defined
+    fail_msg: >-
+      users.{{ item.key }} is invalid: check ssh/public_key (root/iac also
+      private_key).
+    quiet: true
+  loop: "{{ users | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: "Users | Validate the SSH login keys"
+  ansible.builtin.assert:
+    that:
+      - users.iac.ssh.public_key | string | length > 0
+      - users.iac.ssh.private_key | default('') | string | length > 0
+      - >-
+        (users.root.ssh.private_key | default('') | string | length > 0)
+        or (users_root_pam_password | default('') | string | length > 0)
+    fail_msg: >-
+      iac needs a public and private key; root needs a private key or a root
+      PAM password for the first-run fallback.
+    quiet: true
+
+- name: "Users | Require the root PAM password"
+  ansible.builtin.assert:
+    that:
+      - users_root_pam_password | default('') | string | length > 0
+    fail_msg: "users_root_pam_password is empty."
+    quiet: true
+
+- name: "Users | Require the iac PAM password when no key is configured"
+  ansible.builtin.assert:
+    that:
+      - users_iac_pam_password | default('') | string | length > 0
+    fail_msg: "users_iac_pam_password is empty and users.iac.ssh.public_key is unset."
+    quiet: true
+  when: (users.iac.ssh.public_key | default('', true) | string | trim | length) == 0
+
+- name: "Users | Require admin credentials when create is true"
+  ansible.builtin.assert:
+    that:
+      - >-
+        (users.admin.ssh.public_key | default('') | string | length > 0)
+        or (users_admin_pam_password | default('') | string | length > 0)
+    fail_msg: >-
+      users.admin.create is true but users.admin.ssh.public_key and
+      vault_admin_pam_password are all empty.
+    quiet: true
+  when: users.admin.create | default(false) | bool
+
+- name: "Users | Ensure the iac automation group exists"
+  ansible.builtin.group:
+    name: iac
+    gid: "{{ users.iac.gid | default(6000) }}"
+  when: not ansible_check_mode
+
+- name: "Users | Create the iac automation account"
+  ansible.builtin.user:
+    name: iac
+    uid: "{{ users.iac.uid | default(6000) }}"
+    group: iac
+    shell: "{{ users_shell }}"
+    create_home: true
+    password: >-
+      {{ users_iac_pam_password | password_hash('sha512')
+         if users_iac_pam_password | default('') | string | length > 0 else omit }}
+    update_password: on_create
+    state: present
+  no_log: true
+  when: not ansible_check_mode
+
+- name: "Users | Create the admin account when requested"
+  ansible.builtin.user:
+    name: "{{ users.admin.name }}"
+    groups: "{{ ['sudo'] if ansible_os_family == 'Debian' else ['wheel'] }}"
+    append: true
+    shell: "{{ users_shell }}"
+    create_home: true
+    password: >-
+      {{ users_admin_pam_password | password_hash('sha512')
+         if users_admin_pam_password | default('') | string | length > 0 else omit }}
+    update_password: on_create
+    state: present
+  no_log: true
+  when:
+    - users.admin.create | default(false) | bool
+    - not ansible_check_mode
+
+- name: "Users | Resolve the authorized-key pairs"
+  ansible.builtin.set_fact:
+    users_key_pairs: >-
+      {%- set ns = namespace(pairs=[]) -%}
+      {%- if users.root.ssh.public_key | default('') | string | length > 0 -%}
+      {%-   set ns.pairs = ns.pairs + [{'name': 'root', 'pubkey': users.root.ssh.public_key}] -%}
+      {%- endif -%}
+      {%- if users.iac.ssh.public_key | default('') | string | length > 0 -%}
+      {%-   set ns.pairs = ns.pairs + [{'name': 'iac', 'pubkey': users.iac.ssh.public_key}] -%}
+      {%- endif -%}
+      {%- if (users.admin.create | default(false) | bool)
+             and (users.admin.ssh.public_key | default('') | string | length > 0) -%}
+      {%-   set ns.pairs = ns.pairs + [{'name': users.admin.name, 'pubkey': users.admin.ssh.public_key}] -%}
+      {%- endif -%}
+      {{ ns.pairs }}
+
+- name: "Users | Install the authorized keys"
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ lookup('ansible.builtin.file', item.pubkey) }}"
+    state: present
+  loop: "{{ users_key_pairs }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+  when: not ansible_check_mode
+
+- name: "Users | Render the sudoers drop-in"
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "{{ users_sudoers_file }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  when: not ansible_check_mode

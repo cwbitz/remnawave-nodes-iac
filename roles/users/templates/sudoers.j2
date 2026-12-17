@@ -1,0 +1,4 @@
+iac ALL=(ALL) NOPASSWD: ALL
+{% if users.admin.create | default(false) | bool %}
+{{ users.admin.name }} ALL=(ALL) ALL
+{% endif %}

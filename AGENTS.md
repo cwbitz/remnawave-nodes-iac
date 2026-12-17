@@ -34,7 +34,7 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
   setup key (`vault_netbird_setup_key`), the Remnawave node secret
   (`vault_remnanode_secret_key`) and the control-generated service-account
   passwords (`vault_host_iac_password`, and `vault_host_admin_password` only
-  when `create_admin_user`). Schema reference:
+  when `users.admin.create` is true). Schema reference:
   `inventory/host_vars/example/vault.yml.example`.
 - Vault password file:
   `~/.config/projects/remnawave-nodes-iac/ansible_vault_password` (set in
@@ -143,12 +143,13 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
 ## Important gotchas
 
 - The deploy **requires the non-root service account**: `playbooks/site.yml`
-  asserts `ssh_user != root` (override with `allow_root_login=true`).
-- SSH hardening (`sshd.hardening_enabled`, `roles/sshd`) is **opt-in and
-  self-protecting**: it closes password login, so it refuses to run unless the
-  `iac` account has a public key and a key-only login is proven — and it
-  reverts itself when a verification fails. Enable it only after
-  `make deploy` has authorized the key.
+  asserts `ansible_user == 'iac'` (override with `allow_root_login=true`).
+- SSH hardening (`roles/sshd`, applied by `site.yml`) is **self-protecting**:
+  it closes password login, so it refuses to run unless the `iac` account has
+  a public key and a key-only login is proven — and it reverts itself when a
+  verification fails. `sshd.password_authentication` and
+  `sshd.kbd_interactive_authentication` keep password login open when true;
+  `sshd.permit_root_login` pins the root policy.
 - The overlay is off by default (`netbird.enabled: false`): enable it on every
   node the Panel and the central Prometheus/Alloy must reach, since monitoring
   binds the exporter to the overlay address.
@@ -206,10 +207,9 @@ Shared by the `*-iac` repos; keep this chain statically resolvable so
   it never creates a play target.
 - **The probe must verify escalation, not just login.** An identity other than
   `root` is usable only when it can actually become root: proven with
-  `sudo -n true` for the NOPASSWD `iac` account, while a password-sudo identity
-  (`admin`) is proven with `sudo -S` before it is chosen. A
-  half-provisioned account (login OK, sudoers not yet written) must never be
-  chosen, or the bootstrap can no longer repair that host.
+  `sudo -n true` for the NOPASSWD `iac` account; the `root` identity needs no
+  escalation. A half-provisioned account (login OK, sudoers not yet written)
+  must never be chosen, or the bootstrap can no longer repair that host.
 
 ### Image version baseline
 

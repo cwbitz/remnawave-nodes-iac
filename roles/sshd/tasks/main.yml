@@ -11,36 +11,42 @@
     that:
       - sshd_permit_root_login in ['no', 'prohibit-password']
     fail_msg: >-
-      sshd.permit_root_login must be 'no' (root SSH off) or
-      'prohibit-password' (root by public key only); got
-      '{{ sshd_permit_root_login }}'.
+      sshd_permit_root_login must be 'no' (root SSH off) or 'prohibit-password'
+      (root by public key only); got '{{ sshd_permit_root_login }}'.
 
-- name: "SSHD | Does the service account have a public key?"
+- name: "SSHD | Resolve the keyed login identities"
   ansible.builtin.set_fact:
     sshd_iac_keyed: >-
-      {{ (ssh_identities.iac.pubkey | default('', true) | string | length) > 0 }}
+      {{ users.iac.ssh.public_key | default('') | string | length > 0 }}
+    sshd_root_keyed: >-
+      {{ users.root.ssh.public_key | default('') | string | length > 0 }}
 
 - name: "SSHD | Pick the key-only login path that survives hardening"
   ansible.builtin.set_fact:
     sshd_probe_identity: >-
-      {{ ssh_identities.iac if sshd_iac_keyed | bool
-         else ssh_identities.root }}
+      {{ {'user': 'iac',
+          'pubkey': users.iac.ssh.public_key | default(''),
+          'privkey': users.iac.ssh.private_key | default('')}
+         if sshd_iac_keyed | bool else
+         {'user': 'root',
+          'pubkey': users.root.ssh.public_key | default(''),
+          'privkey': users.root.ssh.private_key | default('')} }}
 
 - name: "SSHD | Assert a keyed login survives hardening"
   ansible.builtin.assert:
     that:
       - >-
         sshd_iac_keyed | bool
-        or ((sshd_permit_root_login != 'no')
-            and (ssh_identities.root.pubkey | default('', true) | string | length) > 0)
+        or ((sshd_permit_root_login != 'no') and (sshd_root_keyed | bool))
     fail_msg: >-
       SSH hardening closes password login, so it needs at least one key-only
       login that still works afterwards: the `iac` automation account public key
-      (ssh_keys.iac.pubkey), or — for a root-administered host —
-      root's public key (ssh_keys.root.pubkey) with
+      (users.iac.ssh.public_key), or — for a root-administered host —
+      root's public key (users.root.ssh.public_key) with
       sshd.permit_root_login=prohibit-password. Set one and run
-      `make deploy` to authorize it, or set sshd.hardening_enabled=false
-      to keep password login.
+      `make deploy` to authorize it, or set
+      sshd.password_authentication=true to keep password login.
+  when: not sshd_password_authentication | bool
 
 - name: "SSHD | Read the current drop-in (for the rollback)"
   ansible.builtin.slurp:
@@ -73,7 +79,6 @@
         owner: root
         group: root
         mode: "0644"
-      register: sshd_dropin
       notify: Reload sshd
 
     - name: "SSHD | Validate the resulting sshd configuration"
@@ -100,8 +105,16 @@
       ansible.builtin.assert:
         that:
           - sshd_effective.stdout | regex_search('(?m)^pubkeyauthentication yes$') is not none
-          - sshd_effective.stdout | regex_search('(?m)^passwordauthentication no$') is not none
-          - sshd_effective.stdout | regex_search('(?m)^kbdinteractiveauthentication no$') is not none
+          - >-
+            sshd_effective.stdout
+            | regex_search('(?m)^passwordauthentication '
+                           ~ ('yes' if sshd_password_authentication | bool else 'no') ~ '$')
+            is not none
+          - >-
+            sshd_effective.stdout
+            | regex_search('(?m)^kbdinteractiveauthentication '
+                           ~ ('yes' if sshd_kbd_interactive_authentication | bool else 'no') ~ '$')
+            is not none
           - >-
             sshd_effective.stdout
             | regex_search('(?m)^permitrootlogin ' ~ sshd_permit_root_login ~ '$')
@@ -128,6 +141,10 @@
       changed_when: false
       check_mode: false
       failed_when: false
+      retries: 5
+      delay: 2
+      until: sshd_probe.rc | default(1) == 0
+      when: not sshd_password_authentication | bool
 
     - name: "SSHD | Fail when the key-only login did not work"
       ansible.builtin.assert:
@@ -139,11 +156,14 @@
           from the control node failed (exit {{ sshd_probe.rc | default('?') }}:
           {{ sshd_probe.stderr | default('') | trim }}), so password
           authentication must not stay closed. Check that the probed account's
-          public-key path (ssh_keys.iac.pubkey, or
-          ssh_keys.root.pubkey when root is the chosen identity) points
+          public-key path (users.iac.ssh.public_key, or
+          users.root.ssh.public_key when root is the chosen identity) points
           at the key authorized for it, and that OpenSSH accepts the configured
           private key (under WSL a /mnt/c key needs the Keychain agent:
-          `make agent-load`).
+          `make agent-load`). The optional human `admin` account is unaffected on
+          the console, but for SSH it needs users.admin.ssh.public_key set
+          as well.
+      when: not sshd_password_authentication | bool
   rescue:
     - name: "SSHD | Restore the previous drop-in"
       ansible.builtin.copy:
