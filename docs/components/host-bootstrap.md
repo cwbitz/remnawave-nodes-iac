@@ -6,17 +6,18 @@ host at a time.
 
 ## What it does
 
-1. **Probes the SSH identities** `[iac, admin, root]` (key first,
-   then password) and uses the first that can also escalate: `iac` is proven with
-   `sudo -n`, `admin` with its password through `sudo -S`, and `root` needs no
-   escalation. A host key that does not match `known_hosts` is reported as such
-   (verify the fingerprint, then `REBUILD=1` or `make hostkeys FORCE=1`) instead
-   of as a credential failure.
-2. **Creates/repairs the `iac` automation account** with NOPASSWD sudo, unless it
-   already connected as `iac`. Password mode hashes with a per-account random
+1. **Probes the SSH identities** `[iac, root]` (key first, then password) and
+   uses the first that can escalate: `iac` is proven with `sudo -n`, and `root`
+   needs no escalation. A host key that does not match `known_hosts` is reported
+   as such (verify the fingerprint, then `REBUILD=1` or `make hostkeys FORCE=1`)
+   instead of as a credential failure.
+2. **Creates/repairs the `iac` automation account** (`uid`/`gid` 6000 by default,
+   group `iac`) with NOPASSWD sudo in `/etc/sudoers.d/iac`, unless it already
+   connected as `iac`. Key mode is selected by
+   `users.iac.ssh.public_key`; password mode hashes with a per-account random
    salt and applies `update_password=on_create`, so re-runs are idempotent and a
-   host-side rotation is preserved. If sshd disables password auth, password login
-   fails (sshd config is out of scope).
+   host-side rotation is preserved. If sshd disables password auth, password
+   login fails (sshd config is out of scope).
 3. **Ensures Docker Engine + the Compose v2 plugin** through the shared
    `helpers/install_docker` task (Docker's official install script,
    `https://get.docker.com`). `install_docker: false` skips the install and fails
@@ -31,8 +32,9 @@ host at a time.
    `<file>.bak.bootstrap` and then disabled; third-party repositories keep their
    own definitions. The mirror is rendered to
    `/etc/apt/sources.list.d/remnawave-mirror.list`.
-5. **Authorizes configured SSH public keys** (`host_<id>_ssh_pubkey_file` in the
-   host's `main.yml`).
+5. **Authorizes configured SSH public keys** (`users.<id>.ssh.public_key` in the
+   host's `main.yml`; only the configured admin account is included when
+   `users.admin.create` is true).
 6. **Optionally enforces the kernel IPv6 switches** (`ipv6_enabled`, default
    `false`): writes `net.ipv6.conf.all.disable_ipv6=0`,
    `net.ipv6.conf.default.disable_ipv6=0`,
@@ -65,16 +67,18 @@ configuration.
 
 ## Identity wiring
 
-The `iac` / `admin` / `root` aliases are derived per host in
-`inventory/group_vars/all/main.yml` from that host's own vault; the
-value schema is `inventory/host_vars/example/vault.yml.example`.
+The `users.root` / `users.iac` / `users.admin` identities are configured per host
+in `inventory/host_vars/<host>/main.yml`; the vault schema is
+`inventory/host_vars/example/vault.yml.example`.
 
 A private-key path alone is **not** key mode: the account still gets a password
 (from `vault_host_iac_password`, generated when empty) so an unauthorized key
-cannot lock you out; it becomes key-only once its **public**-key path is set.
+cannot lock you out; it becomes key-only once its **public**-key path is set
+(`users.iac.ssh.public_key`).
 
-`create_admin_user: true` additionally creates the optional human `admin` account
-(console login + sudo), which always gets a password plus any configured key.
+`users.admin.create: true` additionally creates the optional human `admin`
+account (console login + sudo), which always gets a password plus any configured
+key.
 
 ## Platform
 

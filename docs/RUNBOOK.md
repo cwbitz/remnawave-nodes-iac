@@ -24,9 +24,13 @@ conventions and gotchas.
 - Create the non-root service account (as root, once): `make deploy`,
   then point the connection at it in `vault.yml`. Deploys refuse root unless
   `allow_root_login=true`.
-- Key-only SSH administration is an **opt-in** step (`sshd.hardening_enabled`
-  in the host's `main.yml`, off by default): enable it only after
-  `make deploy` has authorized the `iac` key. See §4c.
+- SSH administration is managed by `roles/sshd` on every `site.yml` run
+  (`sshd.password_authentication: false`, `sshd.kbd_interactive_authentication:
+  false`, `sshd.permit_root_login: "no"` by default). It requires a keyed login
+  that survives hardening (`users.iac.ssh.public_key` and `private_key`, or a
+  root key with `sshd.permit_root_login: prohibit-password`) and proves that
+  login before keeping the drop-in. Keep password login open deliberately with
+  `sshd.password_authentication: true`; see §4c.
 - The vault password file is auto-created by the make targets
   (`~/.config/projects/remnawave-nodes-iac/ansible_vault_password`); keep it safe.
 
@@ -138,19 +142,20 @@ make deploy TAGS=firewall   # apply the default-deny inbound firewall only
 make deploy TAGS=sshd   # key-only SSH (roles/sshd)
 ```
 
-- Off by default. Set `sshd.hardening_enabled: true` in the host's
-  `main.yml` only **after** `make deploy` has authorized a key that
-  survives it (the `iac` key, or root's with
-  `sshd.permit_root_login: prohibit-password`) — the role proves a key-only login
-  works and rolls itself back (failing the run) otherwise. Details:
+- The role proves a key-only login works and rolls itself back (failing the
+  run) when it does not. It needs a keyed login configured under `users` that
+  survives hardening: `users.iac.ssh.public_key`/`private_key`, or root's key
+  with `sshd.permit_root_login: prohibit-password`. Details:
   [`docs/components/sshd-hardening.md`](components/sshd-hardening.md).
-- Password logins (including root's) are closed; the root-login policy is
-  `sshd.permit_root_login` (`no` disables root SSH, `prohibit-password` keeps it
-  by key only). `iac` with its key is the default SSH identity; the
-  OS/console login (root + `sudo`) is unaffected.
+- Password logins (including root's) are closed by default; the policies are
+  `sshd.password_authentication` and `sshd.kbd_interactive_authentication`
+  (both `false` by default) and `sshd.permit_root_login` (`no` disables root
+  SSH, `prohibit-password` keeps it by key only). `iac` with its key is the
+  default SSH identity; the OS/console login (root + `sudo`) is unaffected.
 - Rollback (or recovery when the key material is lost): from the provider console
   `rm /etc/ssh/sshd_config.d/00-sshd-hardening.conf && systemctl reload ssh`,
-  then set `sshd.hardening_enabled: false` in the host's `main.yml`.
+  then set `sshd.password_authentication: true` in the host's `main.yml` (or
+  fix the key in `users.*.ssh`), and re-run.
 
 ## 5. Upgrade and rollback
 
@@ -162,7 +167,7 @@ make deploy TAGS=sshd   # key-only SSH (roles/sshd)
 - **Config rollback**: `git revert` or edit the per-host vars, then `make deploy`.
 - **SSH hardening rollback**: `rm /etc/ssh/sshd_config.d/00-sshd-hardening.conf
   && systemctl reload ssh` (provider console), then set
-  `sshd.hardening_enabled: false` and re-run.
+  `sshd.password_authentication: true` and re-run.
 
 ## 6. Troubleshooting
 
@@ -174,10 +179,10 @@ make deploy TAGS=sshd   # key-only SSH (roles/sshd)
 | Central Prometheus shows the node down | The peer joined with a group the observability stack discovers (`endpoint`); overlay up; `curl -s <overlay-ip>:9100/metrics` from another peer. |
 | `verify_push` fails: Alloy acknowledged no new sample | The receiver rejected or never answered the write. Check `docker logs alloy`, then POST `<prometheus_remote_write_url>/api/v1/write` and `<loki_push_url>/loki/api/v1/push` from the node: both must return 2xx (the knobs take base URLs; the role appends the path). On a disposable node set `monitoring.alloy.verify_receiver.mode: ack` and leave both URL knobs empty so the role runs the acknowledging receiver itself. |
 | node-exporter panels show "No data" although the target is up | The push cadence is too slow for the dashboards' 60s `rate()` windows: keep `monitoring.alloy.scrape_interval` at 15s (30s works, 60s yields a single sample per window). Check with `count_over_time(node_load1{instance="<host>"}[5m])` (≈20 points at 15s) and re-run `make deploy TAGS=monitoring`. |
-| `make deploy` refuses root | Expected: the bootstrap half of `make deploy` runs as root and creates the `iac` account, then the node stack refuses root; set the `iac` credentials in `vault.yml` (or set `allow_root_login=true`). |
-| SSH refuses the private key (`UNPROTECTED PRIVATE KEY FILE`, `are too open`) | The shared `scripts/run-with-ssh-agent.sh` starts the pinned Keychain agent, loads the vault keys and retries once. If it still fails, check the `vault_*_ssh_privkey_file` paths and run `make agent-load`. |
-| `make deploy TAGS=sshd` failed and the host kept password login | Expected: the role reverted `/etc/ssh/sshd_config.d/00-sshd-hardening.conf` and failed. Read the task that failed (the key-only login probe is the usual one): the `iac` key must be authorized by `make deploy` and accepted by OpenSSH (`make agent-load` for a `/mnt/c` key). |
-| No usable SSH login after enabling hardening | Recover from the provider console: `rm /etc/ssh/sshd_config.d/00-sshd-hardening.conf && systemctl reload ssh`, then set `sshd.hardening_enabled: false` in the host's `main.yml` and re-run. |
+| `make deploy` refuses root | Expected: the bootstrap half of `make deploy` runs as root and creates the `iac` account, then the node stack is deployed as `iac` (and refuses a root connection unless overridden); set the `iac` credentials in `vault.yml` (or set `allow_root_login=true`). |
+| SSH refuses the private key (`UNPROTECTED PRIVATE KEY FILE`, `are too open`) | The shared `scripts/run-with-ssh-agent.sh` starts the pinned Keychain agent, loads the vault keys and retries once. If it still fails, check the `users.<id>.ssh.private_key` paths and run `make agent-load`. |
+| `make deploy TAGS=sshd` failed and the host kept its previous login policy | Expected: the role reverted `/etc/ssh/sshd_config.d/00-sshd-hardening.conf` and failed. Read the task that failed (the key-only login probe is the usual one): the `iac` key must be authorized by `make deploy` and accepted by OpenSSH (`make agent-load` for a `/mnt/c` key). |
+| No usable SSH login after hardening | Recover from the provider console: `rm /etc/ssh/sshd_config.d/00-sshd-hardening.conf && systemctl reload ssh`, then set `sshd.password_authentication: true` in the host's `main.yml` and re-run. |
 | A vault file is unreadable | It must be ansible-vault encrypted; the helpers re-encrypt a plaintext file on the next write. |
 | `make dry-run` fails with `python3-apt must be installed to use check mode` | The target lacks `python3-apt`; a normal bootstrap run installs it through the `apt` module, or install it directly and re-run. |
 | `NODE_PORT` reachable from the internet | The base firewall is missing or disabled: `nft list table inet basefw` / `systemctl status firewall`; re-run `make deploy TAGS=firewall`. (The NetBird agent adds one extra `iifname "wt0" counter … accept` rule of its own; that is expected.) |
@@ -283,7 +288,7 @@ severity; `tests/` holds the automated suite.
 
 ### End-to-end and external contract
 
-- [ ] Preflight: a placeholder address, `ssh_user: root` and an out-of-range
+- [ ] Preflight: a placeholder address, `ansible_user: root` and an out-of-range
       ansible-core each fail with an actionable message and the override flag.
 - [ ] External probes: SSH and the declared Xray ports are reachable, `NODE_PORT`
       is not, the overlay path reaches the node, and the Panel sees the node

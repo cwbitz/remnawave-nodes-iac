@@ -7,13 +7,12 @@
 # on first use (path set in ansible.cfg).
 
 # --- SSH connection identity -------------------------------------------------
-# The iac/admin/root aliases are wired in
-# inventory/group_vars/remnanodes/main.yml. Account names and key paths are
-# non-secret and live in the main.yml next to this file (host_admin_username,
-# host_<id>_ssh_{pub,priv}key_file); this file holds only the passwords.
-# `make deploy` probes [iac, admin, root], uses the first that works,
-# and authorizes each supplied public key for its account (empty is ignored; keys
-# are never generated).
+# The iac/admin/root identities are configured under `users` in the main.yml
+# next to this file (account name, key paths, and whether the optional admin
+# account is created). This file holds only the passwords.
+# `make deploy` probes [iac, root], uses the first that works, and authorizes
+# each supplied public key for its account (empty is ignored; keys are never
+# generated).
 #
 # A private-key path without a public key is NOT key mode: the account still gets
 # a password (from vault_host_iac_password, generated here when left empty) so
@@ -21,7 +20,7 @@
 # public-key path is set.
 vault_host_root_password: ""
 # The optional human 'admin' operator account (created only when
-# create_admin_account: true in main.yml); it always gets a password for console
+# users.admin.create is true in main.yml); it always gets a password for console
 # login and sudo, plus any configured public key.
 vault_host_admin_password: ""
 # The `iac` automation account the bootstrap creates/repairs (name fixed); its
@@ -44,8 +43,8 @@ vault_remnanode_secret_key: ""
 # ==============================================================================
 # Control-generated secrets (written here when left empty)
 # ==============================================================================
-#   vault_host_iac_password  service-account password (only when no public
+#   vault_host_iac_password      service-account password (only when no public
 #                                key is given)
-#   vault_host_admin_password    admin password (only when create_admin_account)
+#   vault_host_admin_password    admin password (only when users.admin.create)
 # Existing non-empty values are preserved (never rotated).
 # ==============================================================================

@@ -36,7 +36,7 @@ Panel, the management URL + a setup key for the overlay).
 ```
 
 1. **Host bootstrap** (`playbooks/bootstrap.yml`, `make deploy`): probes
-   the SSH identities `iac → admin → root`, creates the
+   the SSH identities `iac → root`, creates the
    least-privilege `iac` automation account (NOPASSWD sudo) when needed, and installs Docker
    Engine + the Compose v2 plugin. Optionally sets APT/Docker registry mirrors
    and the kernel IPv6 switches (`ipv6_enabled`) that the Panel's dual-stack
@@ -53,10 +53,11 @@ Panel, the management URL + a setup key for the overlay).
    `NODE_PORT` — and everything else — is reachable only over the overlay. The
    overlay, the WireGuard UDP port and the declared public ports (the SSH/admin
    port included) stay open.
-5. **SSH hardening** (`roles/sshd`, opt-in): a drop-in that closes password login
-   and applies `sshd.permit_root_login` (key-only administration via the `iac`
-   key; `no` by default), verified against the effective configuration and rolled
-   back when the key login cannot be proven.
+5. **SSH hardening** (`roles/sshd`): a drop-in that closes password login
+   by default and applies `sshd.permit_root_login` (key-only administration via
+   the `iac` key); the password/root policy follows the `sshd` knobs and the
+   role verifies the effective configuration and rolls back when the key login
+   cannot be proven.
 6. **Remnawave Node** (`roles/remnanode`): renders `/opt/remnanode/docker-compose.yml`
    and runs the `remnawave/node` container with `NODE_PORT` / `SECRET_KEY`.
 
@@ -216,7 +217,7 @@ playbooks/site.yml        # full node stack (monitoring/agent + remnanode)
 roles/agent               # NetBird overlay agent (mesh join)
 roles/monitoring          # node_exporter + CrowdSec + firewall bouncer (+ agent)
 roles/firewall            # default-deny inbound base firewall (nftables)
-roles/sshd                # key-only SSH administration (sshd drop-in, opt-in)
+roles/sshd                # SSH administration (managed sshd drop-in)
 roles/remnanode           # the Remnawave Node container
 roles/helpers/            # shared vault-secret provisioning + Docker install
 docs/                     # this repo's docs (RUNBOOK.md, components/)

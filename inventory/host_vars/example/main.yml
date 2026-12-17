@@ -19,22 +19,23 @@ is_test_host: false
 # --- SSH connection identities ------------------------------------------------
 # Account name and key paths are non-secret (passwords stay in vault.yml).
 # The optional human `admin` account may be renamed; `iac` is a fixed name. It is
-# created only while create_admin_user is true: console login + sudo, always
+# created only while users.admin.create is true: console login + sudo, always
 # with a password (generated into vault_host_admin_password when empty) plus any
 # configured public key.
-create_admin_user: false
-admin_username: "admin"
-ssh_keys:
+users:
   root:
-    pubkey: ""
-    privkey: ""
-  admin:
-    pubkey: ""
-    privkey: ""
+    ssh:
+      public_key: ""
+      private_key: ""
   iac:
-    pubkey: ""
-    privkey: ""
-
+    ssh:
+      public_key: ""
+      private_key: ""
+  admin:
+    create: false
+    name: operator
+    ssh:
+      public_key: ""
 # ==============================================================================
 # Host bootstrap (part of `make deploy`; not part of `site.yml`)
 # ==============================================================================
@@ -79,17 +80,24 @@ firewall:
   allow_icmp: true
 
 # ==============================================================================
+# Users
+# ==============================================================================
+# Identity contract (root/admin/iac): ssh key paths, the admin create switch
+# and its account name. Passwords stay in vault.yml; the role consumes
+# vault_<identity>_pam_password at the use site.
+
+# ==============================================================================
 # SSH hardening
 # ==============================================================================
 # Key-only SSH administration. Enable it only once a keyed login works for
 # `iac` (or root when that is the only admin path); the role verifies that
 # and fails otherwise.
 sshd:
-  hardening_enabled: false
-  # Root SSH policy, applied only while the hardening toggle above is true: "no"
-  # disables root SSH; "prohibit-password" keeps root reachable by public key
-  # only (needed on a host administered only through root).
+  # Root SSH policy: "no" disables root SSH; "prohibit-password" keeps root
+  # reachable by public key only (for a host administered only through root).
   permit_root_login: "no"
+  password_authentication: false
+  kbd_interactive_authentication: false
 
 # ==============================================================================
 # Host monitoring + host security (make monitoring)
@@ -195,7 +203,7 @@ netbird:
 # Create the Node in the Remnawave Panel, then copy from its generated
 # docker-compose.yml: NODE_PORT here (not a secret) and SECRET_KEY into the vault
 # (vault_remnanode_secret_key).
-remnanode_node_port: ""     # e.g. 2222: the port the Panel dials in on
+remnanode_node_port: "" # e.g. 2222: the port the Panel dials in on
 # Test-only: true skips the readiness wait, so a deploy on an is_test_host host
 # can finish with a placeholder SECRET_KEY; the node then keeps restarting and
 # stays unreachable from the Panel. Keep false on every real node.

@@ -30,17 +30,20 @@ import re
 import sys
 
 WIRING = {
-    "ssh_identities", "ssh_identity", "ssh_user", "ssh_password",
-    "ssh_privkey_file", "ssh_become", "ssh_common_args",
+    "ssh_common_args",
     "ansible_user", "ansible_password", "ansible_ssh_private_key_file",
     "ansible_become", "ansible_ssh_common_args", "become", "user", "password",
     "privkey", "pubkey", "root", "admin", "iac", "legacy", "ansible",
     "ansible_core_min_version", "ansible_core_max_version",
     "ansible_core_allow_untested", "apt_lock_timeout",
+    "users", "users_shell", "users_sudoers_file",
+    "users_root_pam_password", "users_admin_pam_password", "users_iac_pam_password",
+    "sshd_cfg", "sshd_permit_root_login",
+    "sshd_password_authentication", "sshd_kbd_interactive_authentication",
 }
 EXTRA = {
-    "mirrors", "ssh_keys", "allow_root_login", "timezone",
-    "create_admin_user", "admin_username", "is_test_host", "ipv6_enabled",
+    "mirrors", "allow_root_login", "timezone",
+    "is_test_host", "ipv6_enabled",
 }
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\s+(.*))?$")
