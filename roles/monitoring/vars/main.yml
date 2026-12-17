@@ -3,7 +3,6 @@
 alloy_version: "v1.18.1"
 
 pkg_node_exporter: "prometheus-node-exporter"
-pkg_crowdsec: "crowdsec"
 pkg_crowdsec_firewall_bouncer: "crowdsec-firewall-bouncer-nftables"
 crowdsec_firewall_bouncer_version: "0.0.36"
 svc_node_exporter: "prometheus-node-exporter"
