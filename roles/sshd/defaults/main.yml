@@ -1,1 +1,10 @@
 ---
+sshd:
+  permit_root_login: "no"
+  password_authentication: false
+  kbd_interactive_authentication: false
+
+sshd_cfg: "{{ sshd | default({}, true) }}"
+sshd_permit_root_login: "{{ sshd_cfg.permit_root_login | default('no') }}"
+sshd_password_authentication: "{{ sshd_cfg.password_authentication | default(false) | bool }}"
+sshd_kbd_interactive_authentication: "{{ sshd_cfg.kbd_interactive_authentication | default(false) | bool }}"

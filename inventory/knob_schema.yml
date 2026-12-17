@@ -7,21 +7,7 @@ operator_knob_schema:
   timezone: >-
     (timezone | default('', true) | string | trim) == ''
     or (timezone | string) is match('^[A-Za-z0-9_+/-]+$')
-  admin_username: "admin_username is not defined or admin_username is string"
-  ssh_keys: >-
-    ssh_keys is not defined
-    or ((ssh_keys is mapping)
-        and ((ssh_keys.keys() | difference(['iac', 'admin', 'root']) | length) == 0)
-        and ((ssh_keys | dict2items | map(attribute='value') | select('mapping') | list | length)
-             == (ssh_keys | length))
-        and ((ssh_keys | dict2items | map(attribute='value') | map('dict2items') | flatten(levels=1)
-              | rejectattr('key', 'in', ['pubkey', 'privkey']) | list | length) == 0)
-        and ((ssh_keys | dict2items | map(attribute='value')
-              | map(attribute='pubkey', default='') | select('string') | list | length)
-             == (ssh_keys | length))
-        and ((ssh_keys | dict2items | map(attribute='value')
-              | map(attribute='privkey', default='') | select('string') | list | length)
-             == (ssh_keys | length)))
+  users: "users is mapping"
   install_docker: "install_docker is not defined or install_docker is boolean"
   ipv6_enabled: "ipv6_enabled is not defined or ipv6_enabled is boolean"
   mirrors: >-
@@ -33,7 +19,6 @@ operator_knob_schema:
         and (((mirrors | default({}, true)).docker_registry | default([])) is sequence)
         and (((mirrors | default({}, true)).docker_registry | default([])) is not string)
         and (((mirrors | default({}, true)).docker_registry | default([])) is not mapping))
-  create_admin_user: "create_admin_user is not defined or create_admin_user is boolean"
   allow_root_login: "allow_root_login is not defined or allow_root_login is boolean"
   remnanode_node_port: >-
     (remnanode_node_port | default('', true) | string | trim) is match('^[0-9]{1,5}$')
@@ -63,8 +48,10 @@ operator_knob_nested:
       | map('string') | reject('match', '^[0-9]+(-[0-9]+)?$') | list | length) == 0)
   firewall.allow_icmp: >-
     ((firewall | default({}, true)).allow_icmp | default(true)) is boolean
-  sshd.hardening_enabled: >-
-    ((sshd | default({}, true)).hardening_enabled | default(false)) is boolean
+  sshd.password_authentication: >-
+    ((sshd | default({}, true)).password_authentication | default(false)) is boolean
+  sshd.kbd_interactive_authentication: >-
+    ((sshd | default({}, true)).kbd_interactive_authentication | default(false)) is boolean
   sshd.permit_root_login: >-
     ((sshd | default({}, true)).permit_root_login | default('no') | string)
     in ["no", "prohibit-password"]

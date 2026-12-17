@@ -50,7 +50,7 @@
     - name: "Preflight | Require the service account (not root) for the deploy"
       ansible.builtin.assert:
         that:
-          - (ssh_user | default('root')) != 'root' or (allow_root_login | default(false) | bool)
+          - ansible_user | default('') == 'iac' or (allow_root_login | default(false) | bool)
         fail_msg: >-
           The deploy must run as the non-root `iac` automation account, not
           root. Run `make deploy` once as root to create it, then set its
@@ -71,9 +71,10 @@
     - role: firewall
       tags: [firewall]
       when: firewall_enabled | default(false) | bool
+    - role: users
+      tags: [users]
     - role: sshd
       tags: [sshd]
-      when: sshd_hardening_enabled | default(false) | bool
     - role: remnanode
       tags: [remnanode]
   tasks:
