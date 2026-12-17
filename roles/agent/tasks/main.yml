@@ -70,6 +70,14 @@
     - not ansible_check_mode
     - agent_health.rc | default(0) != 0
 
+- name: "Agent | Read the existing overlay interface (check mode)"
+  ansible.builtin.command: "ip -4 -o addr show wt0"
+  register: agent_wt0_addr_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_check_mode
+
 - name: "Agent | Wait for the overlay interface (wt0)"
   ansible.builtin.command: "ip -4 -o addr show wt0"
   register: agent_wt0_addr
@@ -85,8 +93,9 @@
 - name: "Agent | Record the overlay address"
   ansible.builtin.set_fact:
     overlay_ip: >-
-      {{ ((agent_wt0_addr | default({})).stdout | default('') | regex_findall('inet ([0-9.]+)/') | first)
-         | default('', true) }}
+      {%- set wt0 = (agent_wt0_addr_check if ansible_check_mode else agent_wt0_addr) | default({}) -%}
+      {%- set matches = (wt0.stdout | default('')) | regex_findall('inet ([0-9.]+)/') -%}
+      {{ matches | first | default('', true) }}
 
 - name: "Agent | Fail when the overlay peer did not come up"
   ansible.builtin.assert:
