@@ -297,7 +297,12 @@ edit: vault-init require-inventory ## Edit a node's vault, keys sorted; HOST=<ho
 		exit 1; \
 	fi; \
 	p="$(INVENTORY_DIR)/host_vars/$$host/vault.yml"; \
-	if [ ! -f "$$p" ]; then echo "No such vault file: $$p" >&2; exit 1; fi; \
+	if [ ! -f "$$p" ]; then \
+		echo "ERROR: no such vault file: $$p" >&2; \
+		echo "Scaffold it first: make prep HOST=$$host" >&2; \
+		echo "Then fill in the secrets: make edit HOST=$$host" >&2; \
+		exit 1; \
+	fi; \
 	if grep -q 'ANSIBLE_VAULT' "$$p"; then :; else \
 		echo "Encrypting plaintext $$p before editing..."; \
 		$(VAULT_CLI) encrypt "$$p" >/dev/null; \
@@ -311,15 +316,21 @@ view: vault-init require-inventory ## Print every node's vault, or one with HOST
 	if [ -z "$$hosts" ]; then \
 		echo "No hosts found in $(INV)." >&2; exit 1; \
 	fi; \
+	failed=0; \
 	for host in $$hosts; do \
 		p="$(INVENTORY_DIR)/host_vars/$$host/vault.yml"; \
 		printf '\n\033[1m== %s ==\033[0m\n' "$$p"; \
-		if [ ! -f "$$p" ]; then echo "(missing)"; continue; fi; \
+		if [ ! -f "$$p" ]; then \
+			echo "ERROR: no such vault file: $$p" >&2; \
+			echo "Scaffold it first: make prep HOST=$$host" >&2; \
+			failed=1; continue; \
+		fi; \
 		if grep -q 'ANSIBLE_VAULT' "$$p"; then \
 			$(VAULT_CLI) view "$$p" \
 				|| { printf '%s\n' "$(VAULT_PASSWORD_HINT)" >&2; exit 1; }; \
 		else cat "$$p"; fi; \
-	done
+	done; \
+	[ "$$failed" -eq 0 ] || exit 1
 
 .PHONY: validate-knobs
 validate-knobs: vault-init
