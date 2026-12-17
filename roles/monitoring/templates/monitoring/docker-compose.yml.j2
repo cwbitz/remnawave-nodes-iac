@@ -15,7 +15,7 @@ services:
     command:
       - run
       - /etc/alloy/config.alloy
-      - --server.http.listen-addr=0.0.0.0:12345
+      - --server.http.listen-addr={{ overlay_ip }}:12345
     volumes:
       - ./config.alloy:/etc/alloy/config.alloy:ro
       - /var/log/journal:/var/log/journal:ro
