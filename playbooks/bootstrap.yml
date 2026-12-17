@@ -178,6 +178,7 @@
     - name: "Bootstrap | Stat the requested timezone"
       ansible.builtin.stat:
         path: "/usr/share/zoneinfo/{{ timezone }}"
+        follow: true
       register: bootstrap_timezone
       when: timezone | default('', true) | trim | length > 0
 
