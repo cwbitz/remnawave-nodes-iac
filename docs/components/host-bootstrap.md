@@ -21,7 +21,11 @@ host at a time.
 3. **Ensures Docker Engine + the Compose v2 plugin** through the shared
    `helpers/install_docker` task (Docker's official install script,
    `https://get.docker.com`). `install_docker: false` skips the install and fails
-   with guidance when Docker is missing.
+   with guidance when Docker is missing. The bootstrap, Docker install and
+   monitoring slices render `/etc/apt/apt.conf.d/99-lock-timeout` (apt waits up
+   to `apt_lock_timeout` seconds for a lock held by unattended-upgrades) and
+   ensure the APT package cache is usable: a corrupted cached index that `apt`
+   still reports as a hit is cleared and re-downloaded.
 4. **Optionally sets the clock and mirrors** (each a no-op unless set):
    `timezone` (an existing IANA zone; symlinked zoneinfo entries such as `UTC`
    are followed), `mirrors.apt` (the Debian suite root, ending in `/debian`; the

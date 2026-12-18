@@ -14,7 +14,8 @@ one component is enabled and is retired when all three are off. Reached via
   so the bind survives a reboot.
 - `crowdsec` — log-based detection (SSH brute force, scans) from the systemd
   journal (no rsyslog needed); its metrics listen on `:6060` on the overlay and
-  its LAPI listens on `127.0.0.1:8080` for the local bouncer/importer.
+  its LAPI listens on the overlay address (`:8080`) so local clients and the
+  central CrowdSec web UI reach it over the mesh (never on a public interface).
 - `crowdsec-firewall-bouncer` — enforces CrowdSec decisions via nftables. **Not a
   base firewall**: it only acts on CrowdSec decisions (the base firewall is
   `roles/firewall`, see [`firewall.md`](firewall.md)).

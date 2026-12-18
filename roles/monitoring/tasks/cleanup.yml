@@ -37,3 +37,17 @@
   when:
     - monitoring_compose.stat.exists
     - not (monitoring_enabled | default(false) | bool) or not (alloy_enabled | default(false) | bool)
+
+- name: "Monitoring | Stat the Docker socket"
+  ansible.builtin.stat:
+    path: /var/run/docker.sock
+  register: monitoring_docker_socket
+
+- name: "Monitoring | Remove the CrowdSec blocklist importer when disabled"
+  community.docker.docker_container:
+    name: crowdsec_blocklist_import
+    state: absent
+  when:
+    - monitoring_docker_socket.stat.exists
+    - not (crowdsec_enabled | default(false) | bool)
+      or not (crowdsec_blocklist_import_enabled | default(false) | bool)

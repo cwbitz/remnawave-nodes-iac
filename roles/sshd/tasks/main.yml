@@ -74,7 +74,7 @@
   block:
     - name: "SSHD | Render the hardening drop-in"
       ansible.builtin.template:
-        src: sshd-hardening.conf.j2
+        src: sshd.conf.j2
         dest: "{{ sshd_conf }}"
         owner: root
         group: root
@@ -117,7 +117,11 @@
             is not none
           - >-
             sshd_effective.stdout
-            | regex_search('(?m)^permitrootlogin ' ~ sshd_permit_root_login ~ '$')
+            | regex_search('(?m)^permitrootlogin '
+                           ~ ('(?:prohibit-password|without-password)'
+                              if sshd_permit_root_login == 'prohibit-password'
+                              else sshd_permit_root_login)
+                           ~ '$')
             is not none
         fail_msg: >-
           {{ sshd_conf }} is in place, but the EFFECTIVE sshd configuration
