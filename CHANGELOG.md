@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.3](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.2...v5.0.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **monitoring:** bind the CrowdSec LAPI to the overlay ([#55](https://github.com/cwbitz/remnawave-nodes-iac/issues/55)) ([35e0d90](https://github.com/cwbitz/remnawave-nodes-iac/commit/35e0d909d734257f24fc00d9e62c91377964fa76))
+
 ## [5.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.1...v5.0.2) (2026-12-18)
 
 
