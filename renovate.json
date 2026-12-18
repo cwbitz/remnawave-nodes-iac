@@ -12,9 +12,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Image tags flow through role-default *_version vars (see the # renovate: annotation above each var)",
+      "description": "Image tags flow through role vars/defaults *_version vars (see the # renovate: annotation above each var)",
       "managerFilePatterns": [
-        "/^roles\\/[^/]+\\/defaults\\/main\\.yml$/"
+        "/^roles\\/[^/]+\\/(?:defaults|vars)\\/main\\.yml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\s+\\w+_version:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
