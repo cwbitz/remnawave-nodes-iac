@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.1...v5.0.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **sshd:** accept the effective prohibit-password root policy ([#54](https://github.com/cwbitz/remnawave-nodes-iac/issues/54)) ([ccef729](https://github.com/cwbitz/remnawave-nodes-iac/commit/ccef729b753a520291811181d21bff286c10c920))
+
 ## [5.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.0...v5.0.1) (2026-12-18)
 
 
