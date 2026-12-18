@@ -71,7 +71,7 @@ services:
   remnanode:
     container_name: remnanode
     hostname: remnanode
-    image: remnawave/node:3.4.3
+    image: remnawave/node:3.4.6
     network_mode: host
     restart: always
     cap_add:

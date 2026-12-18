@@ -342,7 +342,7 @@ severity; `tests/` holds the automated suite.
 
 ### CrowdSec engine and blocklist importer
 
-The engine is pinned to `crowdsec_version` (currently 1.8.1) from the packagecloud
+The engine is pinned to `crowdsec_version` (currently 1.8.3) from the packagecloud
 bookworm repository; Debian's own trixie package is older. An existing
 installation is archived to `/var/backups/crowdsec-pre-<version>.tgz` (and its
 bouncer configuration to
