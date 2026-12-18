@@ -95,7 +95,7 @@
         'METRICS_ENABLED': 'false',
         'TELEMETRY_ENABLED': 'false',
         'LOG_LEVEL': 'INFO',
-        'TZ': timezone
+        'TZ': timezone | default('UTC', true)
       } | combine(crowdsec_blocklist_import_extra_env | default({})) }}
   when: crowdsec_blocklist_import_enabled | bool
   no_log: true
