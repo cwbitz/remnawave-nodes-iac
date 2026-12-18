@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.5](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.4...v5.0.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* **renovate:** track image pins in role vars ([#57](https://github.com/cwbitz/remnawave-nodes-iac/issues/57)) ([564bdd7](https://github.com/cwbitz/remnawave-nodes-iac/commit/564bdd79e7e7114c69d5ea5b5a51a74b62aa500b))
+
 ## [5.0.4](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.3...v5.0.4) (2026-12-18)
 
 
