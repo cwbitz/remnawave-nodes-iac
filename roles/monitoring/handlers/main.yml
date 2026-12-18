@@ -11,6 +11,12 @@
     state: restarted
     daemon_reload: true
 
+- name: "Monitoring | Restart crowdsec firewall bouncer"
+  ansible.builtin.systemd_service:
+    name: "{{ svc_crowdsec_firewall_bouncer }}"
+    state: restarted
+    daemon_reload: true
+
 - name: "Monitoring | Restart alloy"
   community.docker.docker_container:
     name: "{{ alloy_container_name | default('alloy') }}"
