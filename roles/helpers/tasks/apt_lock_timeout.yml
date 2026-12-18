@@ -1,0 +1,9 @@
+---
+- name: "APT | Wait for a busy package-manager lock instead of failing"
+  ansible.builtin.copy:
+    content: |
+      DPkg::Lock::Timeout "{{ apt_lock_timeout }}";
+    dest: /etc/apt/apt.conf.d/99-lock-timeout
+    owner: root
+    group: root
+    mode: "0644"
