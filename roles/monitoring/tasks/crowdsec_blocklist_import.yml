@@ -82,7 +82,7 @@
       - no-new-privileges:true
     env: >-
       {{ {
-        'CROWDSEC_LAPI_URL': 'http://127.0.0.1:8080',
+        'CROWDSEC_LAPI_URL': 'http://' ~ overlay_ip ~ ':8080',
         'CROWDSEC_MACHINE_ID': 'crowdsec-blocklist-import',
         'CROWDSEC_MACHINE_PASSWORD': vault_crowdsec_blocklist_import_machine_password,
         'CROWDSEC_LAPI_KEY': vault_crowdsec_blocklist_import_bouncer_key,

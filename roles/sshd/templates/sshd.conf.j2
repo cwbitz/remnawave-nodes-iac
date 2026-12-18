@@ -9,11 +9,9 @@
 # The role does not rely on that ordering: it verifies the EFFECTIVE
 # configuration with `sshd -T` and reverts this file when it did not take.
 #
-# Password logins are closed on every path: `PasswordAuthentication` (the ssh
-# auth method) and `KbdInteractiveAuthentication` (PAM keyboard-interactive,
-# which otherwise still accepts a password). Root SSH is off by design: `iac`
-# is the host's SSH identity, and root stays reachable through the provider
-# console and `sudo`.
+# Password and keyboard-interactive logins follow the configured policy
+# (`sshd.password_authentication` / `sshd.kbd_interactive_authentication`, both
+# closed by default). Root SSH follows `sshd.permit_root_login`.
 # ==============================================================================
 
 PubkeyAuthentication yes
