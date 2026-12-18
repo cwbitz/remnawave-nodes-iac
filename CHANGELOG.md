@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.0...v5.0.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **bootstrap:** stage SSH probe credentials in a private file ([#53](https://github.com/cwbitz/remnawave-nodes-iac/issues/53)) ([e4e4325](https://github.com/cwbitz/remnawave-nodes-iac/commit/e4e43253d9382bc83c004b5d59c6bcc382554a37))
+* **bootstrap:** wait for apt locks and recover a corrupt cache ([#52](https://github.com/cwbitz/remnawave-nodes-iac/issues/52)) ([c849b9e](https://github.com/cwbitz/remnawave-nodes-iac/commit/c849b9e3dfbd8f069442ecf888fbd2adcc624466))
+
 ## [5.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.1.0...v5.0.0) (2026-12-17)
 
 
