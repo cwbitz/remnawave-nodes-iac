@@ -1,6 +1,6 @@
 ---
 # renovate: datasource=docker depName=ghcr.io/netbirdio/netbird
-netbird_agent_version: "0.77.0"
+netbird_agent_version: "0.85.2"
 
 agent_dir: "/opt/netbird-agent"
 netbird_agent_image: "ghcr.io/netbirdio/netbird"

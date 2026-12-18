@@ -160,7 +160,7 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
   and reaches the node over the NetBird overlay (enable `firewall.enabled` so
   `roles/firewall` enforces it; see
   `docs/components/panel-contract.md`).
-- The Remnawave Node image publishes version tags (e.g. `3.4.3`) as well as
+- The Remnawave Node image publishes version tags (e.g. `3.4.6`) as well as
   `latest`; `remnanode_version` is pinned to a version tag and Renovate tracks it.
   Never use `latest` — a moving tag makes a rollback impossible.
 - Never commit a rendered `docker-compose.yml` (gitignored): it holds the live
