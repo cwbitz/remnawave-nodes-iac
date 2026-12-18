@@ -1,0 +1,81 @@
+---
+- name: "APT | Refresh the package cache"
+  ansible.builtin.command:  # noqa: command-instead-of-module
+    argv:
+      - apt-get
+      - -q
+      - update
+  register: helpers_apt_cache_refresh
+  changed_when: false
+  failed_when: false
+  retries: "{{ (((apt_lock_timeout | default(900) | int) + 4) // 5) }}"
+  delay: 5
+  until: >-
+    (helpers_apt_cache_refresh.rc | default(1) | int) == 0 or
+    not ((((helpers_apt_cache_refresh.stderr | default('', true) | string) ~ ' ' ~
+           (helpers_apt_cache_refresh.stdout | default('', true) | string)) | lower)
+         is search('could not get lock|waiting for cache lock|unable to acquire the dpkg frontend lock'))
+
+- name: "APT | Classify the package cache refresh result"
+  ansible.builtin.set_fact:
+    helpers_apt_cache_error: >-
+      {{ (helpers_apt_cache_refresh.stderr | default('', true) | string | trim)
+         or (helpers_apt_cache_refresh.stdout | default('', true) | string | trim) }}
+    helpers_apt_cache_corrupt: >-
+      {{ (((helpers_apt_cache_refresh.stderr | default('', true) | string) ~ ' ' ~
+           (helpers_apt_cache_refresh.stdout | default('', true) | string)) | lower)
+         is search('unable to parse package file|package cache file is corrupted|corrupt package lists') }}
+
+- name: "APT | Fail when the package cache refresh failed for another reason"
+  ansible.builtin.fail:
+    msg: "{{ helpers_apt_cache_error }}"
+  when:
+    - helpers_apt_cache_refresh.rc | default(1) | int != 0
+    - not (helpers_apt_cache_corrupt | bool)
+
+- name: "APT | Clear and refetch a corrupted package index"
+  when:
+    - helpers_apt_cache_refresh.rc | default(1) | int != 0
+    - helpers_apt_cache_corrupt | bool
+  block:
+    - name: "APT | Find the cached package index files"
+      ansible.builtin.find:
+        paths:
+          - /var/lib/apt/lists
+        recurse: true
+        hidden: true
+        file_type: file
+      register: helpers_apt_cache_files
+
+    - name: "APT | Remove the corrupted package index files"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ helpers_apt_cache_files.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path }}"
+      when: item.path != '/var/lib/apt/lists/lock'
+
+    - name: "APT | Remove the binary package caches"
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/cache/apt/pkgcache.bin
+        - /var/cache/apt/srcpkgcache.bin
+
+    - name: "APT | Refresh the package cache after clearing the corrupted index"
+      ansible.builtin.command:  # noqa: command-instead-of-module
+        argv:
+          - apt-get
+          - -q
+          - update
+      register: helpers_apt_cache_refetch
+      changed_when: true
+      retries: "{{ (((apt_lock_timeout | default(900) | int) + 4) // 5) }}"
+      delay: 5
+      until: >-
+        (helpers_apt_cache_refetch.rc | default(1) | int) == 0 or
+        not ((((helpers_apt_cache_refetch.stderr | default('', true) | string) ~ ' ' ~
+               (helpers_apt_cache_refetch.stdout | default('', true) | string)) | lower)
+             is search('could not get lock|waiting for cache lock|unable to acquire the dpkg frontend lock'))
