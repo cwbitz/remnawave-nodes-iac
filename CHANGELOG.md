@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.4](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.3...v5.0.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **monitoring:** converge the CrowdSec blocklist importer ([#56](https://github.com/cwbitz/remnawave-nodes-iac/issues/56)) ([b89b97d](https://github.com/cwbitz/remnawave-nodes-iac/commit/b89b97d42b18e48e623448f6b36b64e53e14c34c))
+
 ## [5.0.3](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.2...v5.0.3) (2026-12-18)
 
 
