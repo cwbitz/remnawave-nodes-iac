@@ -1,5 +1,5 @@
 ---
-- name: Probe the SSH identities (iac -> admin -> root)
+- name: Probe the SSH identities (iac -> root)
   hosts: localhost
   connection: local
   become: false
@@ -10,6 +10,8 @@
     remnawave_target: "{{ hostvars[bootstrap_target] | default({}) }}"
     probe_host: "{{ remnawave_target.ansible_host | default('') }}"
     probe_port: "{{ remnawave_target.ansible_port | default(22) }}"
+    probe_identities: ['iac', 'root']
+    probe_credentials_dir: "{{ playbook_dir }}/../.cache/ansible/probe-credentials"
   tasks:
     - name: "Probe | Assert a bootstrap target was resolved"
       ansible.builtin.assert:
@@ -21,10 +23,33 @@
           `make deploy HOST=<inventory name>` (or -e bootstrap_host=...);
           it defaults to the first remnanodes host.
 
+    - name: "Probe | Ensure the credential staging directory exists"
+      ansible.builtin.file:
+        path: "{{ probe_credentials_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: "Probe | Stage the identity credentials on the control node"
+      ansible.builtin.copy:
+        content: |
+          {% for id in probe_identities %}
+          PROBE_{{ id | upper }}_USER={{ ('iac' if id == 'iac' else 'root') | quote }}
+          PROBE_{{ id | upper }}_PW={{ remnawave_target['users_' ~ id ~ '_pam_password'] | quote }}
+          PROBE_{{ id | upper }}_KEY={{ remnawave_target.users[id].ssh.private_key | quote }}
+          {% endfor %}
+          PROBE_IDENTITIES={{ probe_identities | map('upper') | join(' ') | quote }}
+        dest: "{{ probe_credentials_dir }}/{{ bootstrap_target }}.env"
+        mode: "0600"
+      no_log: true
+      changed_when: false
+
     - name: "Probe | Try each identity over SSH"
       ansible.builtin.shell: |
         set -u
         set -o pipefail
+        set -a
+        . "$PROBE_CREDENTIALS_FILE"
+        set +a
         HOST="{{ probe_host }}"; PORT="{{ probe_port }}"
         # Hard per-attempt cap: ConnectTimeout only bounds the TCP connect, not
         # the auth exchange, so a stalled link can otherwise hang the probe.
@@ -40,12 +65,10 @@
           pw=$(eval echo "\$PROBE_${id}_PW")
           key=$(eval echo "\$PROBE_${id}_KEY")
           [ -z "$user" ] && return 1
+          key="${key/#\~/$HOME}"
           kopt=""; [ -n "$key" ] && kopt="-i $key"
           base="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -o Port=$PORT"
           base="$base -o PreferredAuthentications=publickey,password -o NumberOfPasswordPrompts=1"
-          # A non-root account must prove it can escalate: `iac` is NOPASSWD by
-          # contract, and `admin` may use password sudo, so each is probed before
-          # it is chosen over root.
           remote="true"
           if [ "$id" = "IAC" ]; then
             remote="sudo -n true"
@@ -60,7 +83,7 @@
           fi
           return 1
         }
-        for id in IAC ROOT; do
+        for id in ${PROBE_IDENTITIES:-IAC ROOT}; do
           if try_identity "$id"; then echo "$id"; exit 0; fi
         done
         [ "$hostkey_problem" -eq 1 ] && echo HOSTKEY
@@ -68,16 +91,18 @@
       args:
         executable: /bin/bash
       environment:
-        PROBE_IAC_USER: "iac"
-        PROBE_IAC_PW: "{{ remnawave_target.users_iac_pam_password }}"
-        PROBE_IAC_KEY: "{{ remnawave_target.users.iac.ssh.private_key }}"
-        PROBE_ROOT_USER: "root"
-        PROBE_ROOT_PW: "{{ remnawave_target.users_root_pam_password }}"
-        PROBE_ROOT_KEY: "{{ remnawave_target.users.root.ssh.private_key }}"
+        PROBE_CREDENTIALS_FILE: "{{ probe_credentials_dir }}/{{ bootstrap_target }}.env"
       register: probe
       changed_when: false
       no_log: true
       failed_when: false
+
+    - name: "Probe | Remove the staged identity credentials"
+      ansible.builtin.file:
+        path: "{{ probe_credentials_dir }}/{{ bootstrap_target }}.env"
+        state: absent
+      no_log: true
+      changed_when: false
 
     - name: "Probe | Fail on a changed or unverifiable host key"
       ansible.builtin.assert:
