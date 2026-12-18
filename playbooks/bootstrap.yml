@@ -221,6 +221,12 @@
         name: "{{ timezone }}"
       when: timezone | default('', true) | trim | length > 0
 
+    - name: "Bootstrap | Wait for a busy package-manager lock instead of failing"
+      ansible.builtin.include_role:
+        name: helpers
+        tasks_from: apt_lock_timeout
+      when: ansible_os_family == 'Debian'
+
     - name: "Bootstrap | Resolve the IPv6 settings"
       ansible.builtin.set_fact:
         bootstrap_ipv6_enabled: "{{ ipv6_enabled | default(false) | bool }}"
@@ -398,16 +404,13 @@
         owner: root
         group: root
         mode: "0644"
-      register: apt_sources
       when: apt_mirror | default('', true) | length > 0
 
-    - name: "Bootstrap | Refresh the APT cache"
-      ansible.builtin.apt:
-        update_cache: true
-        lock_timeout: "{{ apt_lock_timeout }}"
-      when:
-        - apt_mirror | default('', true) | length > 0
-        - apt_sources.changed | default(false)
+    - name: "Bootstrap | Ensure the APT package cache is usable"
+      ansible.builtin.include_role:
+        name: helpers
+        tasks_from: apt_cache
+      when: ansible_os_family == 'Debian'
 
     - name: "Bootstrap | Ensure Docker Engine and the Compose v2 plugin are present"
       ansible.builtin.include_role:
