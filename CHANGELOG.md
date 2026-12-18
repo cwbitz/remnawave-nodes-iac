@@ -1,5 +1,34 @@
 # Changelog
 
+## [5.0.4](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.3...v5.0.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **monitoring:** converge the CrowdSec blocklist importer ([#56](https://github.com/cwbitz/remnawave-nodes-iac/issues/56)) ([b89b97d](https://github.com/cwbitz/remnawave-nodes-iac/commit/b89b97d42b18e48e623448f6b36b64e53e14c34c))
+
+## [5.0.3](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.2...v5.0.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **monitoring:** bind the CrowdSec LAPI to the overlay ([#55](https://github.com/cwbitz/remnawave-nodes-iac/issues/55)) ([35e0d90](https://github.com/cwbitz/remnawave-nodes-iac/commit/35e0d909d734257f24fc00d9e62c91377964fa76))
+
+## [5.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.1...v5.0.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **sshd:** accept the effective prohibit-password root policy ([#54](https://github.com/cwbitz/remnawave-nodes-iac/issues/54)) ([ccef729](https://github.com/cwbitz/remnawave-nodes-iac/commit/ccef729b753a520291811181d21bff286c10c920))
+
+## [5.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.0...v5.0.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **bootstrap:** stage SSH probe credentials in a private file ([#53](https://github.com/cwbitz/remnawave-nodes-iac/issues/53)) ([e4e4325](https://github.com/cwbitz/remnawave-nodes-iac/commit/e4e43253d9382bc83c004b5d59c6bcc382554a37))
+* **bootstrap:** wait for apt locks and recover a corrupt cache ([#52](https://github.com/cwbitz/remnawave-nodes-iac/issues/52)) ([c849b9e](https://github.com/cwbitz/remnawave-nodes-iac/commit/c849b9e3dfbd8f069442ecf888fbd2adcc624466))
+
 ## [5.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v4.1.0...v5.0.0) (2026-12-17)
 
 
