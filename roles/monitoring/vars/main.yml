@@ -17,7 +17,7 @@ monitoring_dir: "/opt/monitoring"
 alloy_image: "grafana/alloy"
 alloy_verify_receiver_image: "nginx"
 # renovate: datasource=docker depName=nginx
-alloy_verify_receiver_version: "1.30.9-alpine"
+alloy_verify_receiver_version: "1.31.11-alpine"
 alloy_acked_push_re: '(?m)^prometheus_remote_storage_queue_highest_sent_timestamp_seconds(?:\{[^}]*\})? ([0-9.eE+-]+)$'
 alloy_dropped_samples_re: '(?m)^prometheus_remote_storage_samples_(?:failed|dropped)_total(?:\{[^}]*\})? ([0-9.eE+-]+)$'
 alloy_dropped_entries_re: '(?m)^loki_write_dropped_entries_total(?:\{[^}]*\})? ([0-9.eE+-]+)$'
