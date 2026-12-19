@@ -159,6 +159,16 @@ make deploy TAGS=sshd   # key-only SSH (roles/sshd)
 
 ## 5. Upgrade and rollback
 
+- **Apply image updates**: `make update [HOST=<name>]` compares every pinned
+  container image in the role vars against the newest stable upstream tag of the
+  same shape (Docker Hub / GHCR), prints the planned updates and a consequences
+  warning, and only proceeds when you confirm `y` at the `N/y` prompt. It
+  rewrites the pinned version variables, then runs `make deploy`. Containers are
+  recreated and a node can briefly drop proxy connections or be unreachable
+  from the Panel; new upstream images may contain breaking changes and the
+  update has no automatic rollback. Review the upstream release notes and run
+  it in a maintenance window with a recovery path. If the deploy fails, restore
+  the pins (`git diff`, then revert them) and re-run.
 - **Node upgrade**: let Renovate bump `/…/remnanode_version` (or edit it), then
   `make deploy TAGS=remnanode`.
 - **Version rollback**: set the previous tag and re-run the deploy.

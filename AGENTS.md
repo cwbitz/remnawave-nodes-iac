@@ -78,6 +78,12 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
   `HOST` when set). When `HOST` is set the host-key refresh covers only that
   host and a scan failure is fatal; a full deploy downgrades a failed host key
   scan to a warning and updates the rest.
+- `make update [HOST=]` — query Docker Hub / GHCR for newer stable tags matching
+  each pinned image's prefix/suffix shape, show the consequences warning
+  (container recreation, dropped proxy connections, possible upstream breaking
+  changes, no automatic rollback), require confirming `y` at the `N/y`
+  prompt, rewrite the `# renovate:`-annotated version pins, then run
+  `make deploy` for the selected nodes.
 - `make agent` / `make monitoring` — the overlay join and the host
   monitoring/security parts (`make monitoring` joins the overlay first). The host
   firewall (`roles/firewall`), key-only SSH (`roles/sshd`) and the agent

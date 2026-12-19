@@ -61,3 +61,6 @@ container; keep the vault in sync with the Panel's node definition.
 Panel's generated compose may say `latest`, but the role renders the pinned tag.
 Renovate tracks the tag for review (see the baseline table in
 [`AGENTS.md`](../../AGENTS.md)); never use `latest` in production.
+`make update` reports newer stable upstream tags for every pinned image and
+requires an explicit `y` at the `N/y` prompt after the risk warning before
+rewriting the pins and redeploying the selected nodes.

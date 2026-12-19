@@ -98,7 +98,7 @@ agent-check: ensure-keychain
 
 .PHONY: help
 HELP_TARGETS := install prep edit view \
-                deploy dry-run print \
+                deploy update dry-run print \
                 help
 
 help: ## Show this help
@@ -377,6 +377,16 @@ deploy: vault-init rebuild-reset hostkeys validate-knobs agent-fallback ## Boots
 	done
 	@echo "==> Deploying the Remnawave node stack (playbooks/site.yml)..."
 	$(SSH_AGENT_RUN) $(ANS_PLAY) -i $(INV) $(PLAYBOOK) $(DEPLOY_ARG) $(TAGS_ARG)
+
+.PHONY: update
+update: ## Check image updates, confirm the risk warning, rewrite the pins and deploy; HOST=<hosts>
+	@set +e; \
+	python3 $(CURDIR)/scripts/image_updates.py apply; rc=$$?; \
+	set -e; \
+	if [ $$rc -eq 0 ]; then exit 0; fi; \
+	if [ $$rc -ne 10 ]; then exit $$rc; fi; \
+	echo "==> Pinned image versions updated; deploying the selected nodes..."; \
+	$(MAKE) --no-print-directory deploy $(if $(HOST),HOST=$(HOST),)
 
 .PHONY: agent
 agent: vault-init agent-fallback

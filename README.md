@@ -176,6 +176,7 @@ every step — the bootstrap loop, `site.yml`, `agent`/`monitoring`, `dry-run` a
 | `make deploy` | `bootstrap.yml` (every selected node) + `site.yml` | Bootstrap every selected node (SSH identity probe, `iac` account, Docker), then the full node stack: agent/monitoring + Remnawave Node. `HOST=<name>` targets a subset. |
 | `make agent` | `agent.yml` | Join the nodes to the NetBird overlay only. |
 | `make monitoring` | `monitoring.yml` | overlay join + node_exporter + CrowdSec + firewall bouncer. |
+| `make update [HOST=]` | `site.yml` (after prompting) | Show the risk warning, require confirming `y` at the `N/y` prompt, rewrite the pinned image versions, then deploy to the selected nodes. |
 | `make dry-run` | `site.yml --check --diff` | Safe preview. |
 | `make print [HOST=]` | — | Resolved host vars incl. decrypted vault. |
 
