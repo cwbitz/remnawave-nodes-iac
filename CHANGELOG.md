@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.5...v5.1.0) (2026-12-19)
+
+
+### Features
+
+* **update:** add guarded image update workflow ([#65](https://github.com/cwbitz/remnawave-nodes-iac/issues/65)) ([13d3b4b](https://github.com/cwbitz/remnawave-nodes-iac/commit/13d3b4b082d74eec46eef60dd017f56c40ea0996))
+
 ## [5.0.5](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.4...v5.0.5) (2026-12-18)
 
 
