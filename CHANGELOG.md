@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v7.0.0...v7.0.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **monitoring:** resolve central endpoints through overlay DNS ([#13](https://github.com/cwbitz/remnawave-nodes-iac/issues/13)) ([9e856ad](https://github.com/cwbitz/remnawave-nodes-iac/commit/9e856ad4848aa52af421085247805be2daac1b9d))
+
 ## [7.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v6.1.0...v7.0.0) (2026-12-21)
 
 
