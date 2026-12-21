@@ -20,7 +20,7 @@ is_test_host: false
 # Account name and key paths are non-secret (passwords stay in vault.yml).
 # The optional human `admin` account may be renamed; `iac` is a fixed name. It is
 # created only while users.admin.create is true: console login + sudo, always
-# with a password (generated into vault_host_admin_password when empty) plus any
+# with a password (generated into vault_user_admin_pam_password when empty) plus any
 # configured public key.
 users:
   root:

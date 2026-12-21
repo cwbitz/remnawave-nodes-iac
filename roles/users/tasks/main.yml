@@ -72,7 +72,7 @@
         or (users_admin_pam_password | default('') | string | length > 0)
     fail_msg: >-
       users.admin.create is true but users.admin.ssh.public_key and
-      vault_admin_pam_password are all empty.
+      vault_user_admin_pam_password are all empty.
     quiet: true
   when: users.admin.create | default(false) | bool
 

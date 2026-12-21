@@ -30,10 +30,10 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
 
 - `inventory/host_vars/<hostname>/vault.yml` — **gitignored, never committed**
   (even encrypted). The single per-host vault holding the SSH identity values
-  (`vault_host_root_*` / `vault_host_iac_*` / `vault_host_admin_*`), the NetBird
+  (`vault_user_root_pam_password` / `vault_user_iac_pam_password` / `vault_user_admin_pam_password`), the NetBird
   setup key (`vault_netbird_setup_key`), the Remnawave node secret
   (`vault_remnanode_secret_key`) and the control-generated service-account
-  passwords (`vault_host_iac_password`, and `vault_host_admin_password` only
+  passwords (`vault_user_iac_pam_password`, and `vault_user_admin_pam_password` only
   when `users.admin.create` is true). Schema reference:
   `inventory/host_vars/example/vault.yml.example`.
 - Vault password file:
