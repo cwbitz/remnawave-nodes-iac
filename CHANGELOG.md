@@ -1,5 +1,26 @@
 # Changelog
 
+## [6.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.1.1...v6.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **make:** REBUILD=1 is replaced by FORCE=1.
+
+### Features
+
+* **make:** add rotate command for generated vault secrets ([#71](https://github.com/cwbitz/remnawave-nodes-iac/issues/71)) ([cd56f06](https://github.com/cwbitz/remnawave-nodes-iac/commit/cd56f0689d01b0a8d9f9afe52a25e36e9675fb48))
+
+
+### Bug Fixes
+
+* **make:** reject unsupported command-line variables ([#72](https://github.com/cwbitz/remnawave-nodes-iac/issues/72)) ([4dca1a2](https://github.com/cwbitz/remnawave-nodes-iac/commit/4dca1a28115c5c7c1d7396411e2dff590b1fab93))
+
+
+### Code Refactoring
+
+* **make:** unify rebuild and host-key overrides under FORCE=1 ([#69](https://github.com/cwbitz/remnawave-nodes-iac/issues/69)) ([13973ad](https://github.com/cwbitz/remnawave-nodes-iac/commit/13973ad58ef0b790a6f53173abf04dbc85599f79))
+
 ## [5.1.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.1.0...v5.1.1) (2026-12-21)
 
 
