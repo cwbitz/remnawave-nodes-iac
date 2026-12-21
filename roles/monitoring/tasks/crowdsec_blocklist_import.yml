@@ -68,7 +68,9 @@
   community.docker.docker_image:
     name: "{{ crowdsec_blocklist_import_image }}:{{ crowdsec_blocklist_import_version }}"
     source: pull
-  when: crowdsec_blocklist_import_enabled | bool
+  when:
+    - crowdsec_blocklist_import_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec_blocklist_import]
 
 - name: "BlocklistImport | Run the importer"
@@ -97,7 +99,9 @@
         'LOG_LEVEL': 'INFO',
         'TZ': timezone | default('UTC', true)
       } | combine(crowdsec_blocklist_import_extra_env | default({})) }}
-  when: crowdsec_blocklist_import_enabled | bool
+  when:
+    - crowdsec_blocklist_import_enabled | bool
+    - not ansible_check_mode
   no_log: true
   tags: [crowdsec_blocklist_import]
 
@@ -105,5 +109,7 @@
   community.docker.docker_container:
     name: crowdsec_blocklist_import
     state: absent
-  when: not (crowdsec_blocklist_import_enabled | bool)
+  when:
+    - not (crowdsec_blocklist_import_enabled | bool)
+    - not ansible_check_mode
   tags: [crowdsec_blocklist_import]

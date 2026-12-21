@@ -93,7 +93,9 @@
     filename: crowdsec
     state: present
     update_cache: true
-  when: crowdsec_enabled | bool
+  when:
+    - crowdsec_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec]
 
 - name: "Monitoring | Ensure the backup directory exists"
@@ -143,7 +145,9 @@
     update_cache: true
     lock_timeout: "{{ apt_lock_timeout }}"
   register: monitoring_crowdsec_install
-  when: crowdsec_enabled | bool
+  when:
+    - crowdsec_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec]
 
 - name: "Monitoring | Restart CrowdSec after the pinned install"
@@ -162,7 +166,9 @@
   register: monitoring_crowdsec_version
   changed_when: false
   failed_when: not (monitoring_crowdsec_version.stdout | trim).startswith(crowdsec_version)
-  when: crowdsec_enabled | bool
+  when:
+    - crowdsec_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec]
 
 - name: "Monitoring | Select the packages to install"
@@ -200,7 +206,9 @@
     update_cache: true
     lock_timeout: "{{ apt_lock_timeout }}"
   register: monitoring_bouncer_install
-  when: crowdsec_enabled | bool
+  when:
+    - crowdsec_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec]
 
 - name: "Monitoring | Remove the conflicting crowdsec-firewall-bouncer package"
@@ -208,7 +216,9 @@
     name: crowdsec-firewall-bouncer
     state: absent
     lock_timeout: "{{ apt_lock_timeout }}"
-  when: crowdsec_enabled | bool
+  when:
+    - crowdsec_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec]
 
 - name: "Monitoring | Restart the firewall bouncer after the pinned install"
@@ -227,7 +237,9 @@
   register: monitoring_bouncer_version
   changed_when: false
   failed_when: not (monitoring_bouncer_version.stdout | trim).startswith(crowdsec_firewall_bouncer_version)
-  when: crowdsec_enabled | bool
+  when:
+    - crowdsec_enabled | bool
+    - not ansible_check_mode
   tags: [crowdsec]
 
 - name: "Monitoring | Install the monitoring packages"
@@ -456,6 +468,104 @@
 - name: "Monitoring | Flush pending service restarts before the CrowdSec importer"
   ansible.builtin.meta: flush_handlers
   when: not ansible_check_mode
+
+- name: "Monitoring | List the CrowdSec bouncers"
+  ansible.builtin.command:
+    argv: [cscli, bouncers, list, -o, json]
+  register: monitoring_bouncers
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  until: monitoring_bouncers.rc | default(1) == 0
+  retries: 10
+  delay: 2
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - not ansible_check_mode
+
+- name: "Monitoring | Select stale CrowdSec firewall bouncer registrations"
+  ansible.builtin.set_fact:
+    monitoring_stale_firewall_bouncers: >-
+      {%- set ns = namespace(names=[]) -%}
+      {%- for bouncer in (monitoring_bouncers.stdout | default('[]', true) | from_json) -%}
+      {%-   if bouncer.type | default('') == 'crowdsec-firewall-bouncer'
+             and not (bouncer.name | default('') == 'cs-firewall-bouncer'
+                      and bouncer.ip_address | default('') == overlay_ip) -%}
+      {%-     set _ = ns.names.append(bouncer.name) -%}
+      {%-   endif -%}
+      {%- endfor -%}
+      {{ ns.names }}
+    monitoring_canonical_firewall_bouncer: >-
+      {{ (monitoring_bouncers.stdout | default('[]', true) | from_json)
+         | selectattr('type', 'equalto', 'crowdsec-firewall-bouncer')
+         | selectattr('name', 'equalto', 'cs-firewall-bouncer')
+         | selectattr('ip_address', 'equalto', overlay_ip)
+         | list | length > 0 }}
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - monitoring_bouncers.rc | default(1) == 0
+
+- name: "Monitoring | Resolve stale CrowdSec firewall bouncer parent names"
+  ansible.builtin.set_fact:
+    monitoring_stale_firewall_bouncer_parents: >-
+      {{ (monitoring_stale_firewall_bouncers | default([]))
+         | map('regex_replace', '@.*$', '')
+         | unique | list }}
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - monitoring_bouncers.rc | default(1) == 0
+
+- name: "Monitoring | Remove stale CrowdSec firewall bouncer registrations"
+  ansible.builtin.command:
+    argv:
+      - cscli
+      - bouncers
+      - delete
+      - "{{ item }}"
+      - --ignore-missing
+  loop: "{{ monitoring_stale_firewall_bouncer_parents | default([]) }}"
+  register: monitoring_bouncer_delete
+  changed_when: monitoring_bouncer_delete.rc == 0
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - monitoring_bouncers.rc | default(1) == 0
+    - not ansible_check_mode
+
+- name: "Monitoring | Register the canonical CrowdSec firewall bouncer on the overlay LAPI"
+  ansible.builtin.command:
+    argv:
+      - sh
+      - -c
+      - >-
+        key=$(awk -F': *' '$1 == "api_key" {print $2; exit}'
+        /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml);
+        cscli bouncers add cs-firewall-bouncer --key "$key" >/dev/null
+  register: monitoring_bouncer_register
+  changed_when: true
+  no_log: true
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - monitoring_bouncers.rc | default(1) == 0
+    - monitoring_bouncer_config.stat.exists | default(false)
+    - not (monitoring_canonical_firewall_bouncer | default(false) | bool)
+      or 'cs-firewall-bouncer' in (monitoring_stale_firewall_bouncer_parents | default([]))
+    - not ansible_check_mode
+
+- name: "Monitoring | Restart the CrowdSec firewall bouncer after registration cleanup"
+  ansible.builtin.systemd_service:
+    name: "{{ svc_crowdsec_firewall_bouncer }}"
+    state: restarted
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - not ansible_check_mode
+    - (monitoring_stale_firewall_bouncers | default([]) | length) > 0
+      or (monitoring_bouncer_register.changed | default(false))
 
 - name: "Monitoring | Converge the CrowdSec web UI machine"
   ansible.builtin.include_tasks: crowdsec_web_ui_machine.yml
