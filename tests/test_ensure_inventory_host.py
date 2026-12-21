@@ -51,6 +51,8 @@ def test_conflicting_address_is_not_overwritten(run_python, write_file, default_
     assert "not changed" in result.stderr
     assert "FORCE=1" in result.stderr
     assert "192.0.2.10" in inventory.read_text()
+    assert "effective ansible_host=192.0.2.10" in result.stdout
+    assert "effective ansible_port=2222" in result.stdout
 
 
 def test_force_overwrites_the_address(run_python, write_file, default_group):
