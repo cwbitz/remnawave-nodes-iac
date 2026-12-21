@@ -97,7 +97,7 @@ agent-check: ensure-keychain
 	fi
 
 .PHONY: help
-HELP_TARGETS := install prep edit view \
+HELP_TARGETS := install prep edit view rotate \
                 deploy update dry-run print \
                 help
 
@@ -415,3 +415,21 @@ print: vault-init require-inventory ## Print a node's resolved variables, includ
 	fi; \
 	echo "Resolved host: $$host"; \
 	ansible -i $(INV) "$$host" -m ansible.builtin.debug -a "var=hostvars[inventory_hostname]"
+
+SECRET ?=
+ROTATE_POSITIONAL := $(filter-out rotate,$(MAKECMDGOALS))
+ROTATE_SECRETS := $(strip $(subst $(comma), ,$(SECRET)) $(ROTATE_POSITIONAL))
+ifneq ($(filter rotate,$(MAKECMDGOALS)),)
+$(foreach secret,$(ROTATE_POSITIONAL),$(eval $(secret):; @:))
+endif
+ROTATE_VAULT_KEYS := vault_crowdsec_blocklist_import_bouncer_key vault_crowdsec_blocklist_import_machine_password vault_crowdsec_webui_machine_password vault_host_admin_password vault_host_iac_password
+ROTATE_APPLY := deploy
+
+.PHONY: rotate
+rotate: vault-init ## Rotate project-generated vault secrets; make rotate <SECRET>... HOST=<host> (default: all generated)
+	@set -e; hosts="$(strip $(subst $(comma), ,$(DEPLOY_HOSTS)))"; set -- $$hosts; if [ "$$#" -ne 1 ]; then echo "ERROR: rotate needs exactly one HOST; pass HOST=<host>." >&2; exit 2; fi; host="$$1"; \
+	python3 $(CURDIR)/scripts/rotate_vault.py "inventory/host_vars/$$host/vault.yml" \
+		--backup-dir "backup/vaults/$$host" \
+		--allowed "$(ROTATE_VAULT_KEYS)" \
+		$(if $(ROTATE_SECRETS),--keys "$(ROTATE_SECRETS)",--keys "$(ROTATE_VAULT_KEYS)"); \
+	$(MAKE) --no-print-directory $(ROTATE_APPLY) HOST="$$host"
