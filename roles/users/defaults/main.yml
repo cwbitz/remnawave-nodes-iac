@@ -3,6 +3,6 @@ users: {}
 users_shell: /bin/bash
 users_sudoers_file: /etc/sudoers.d/iac
 
-users_root_pam_password: "{{ vault_root_pam_password | default(vault_host_root_password | default('', true), true) }}"
-users_admin_pam_password: "{{ vault_admin_pam_password | default(vault_host_admin_password | default('', true), true) }}"
-users_iac_pam_password: "{{ vault_iac_pam_password | default(vault_host_iac_password | default('', true), true) }}"
+users_root_pam_password: "{{ vault_user_root_pam_password | default('', true) }}"
+users_admin_pam_password: "{{ vault_user_admin_pam_password | default('', true) }}"
+users_iac_pam_password: "{{ vault_user_iac_pam_password | default('', true) }}"
