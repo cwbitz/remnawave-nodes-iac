@@ -15,17 +15,17 @@
 # generated).
 #
 # A private-key path without a public key is NOT key mode: the account still gets
-# a password (from vault_host_iac_password, generated here when left empty) so
+# a password (from vault_user_iac_pam_password, generated here when left empty) so
 # an unauthorized key cannot lock you out. An identity becomes key-only once its
 # public-key path is set.
-vault_host_root_password: ""
+vault_user_root_pam_password: ""
 # The optional human 'admin' operator account (created only when
 # users.admin.create is true in main.yml); it always gets a password for console
 # login and sudo, plus any configured public key.
-vault_host_admin_password: ""
+vault_user_admin_pam_password: ""
 # The `iac` automation account the bootstrap creates/repairs (name fixed); its
 # public key switches the account to key auth instead of a generated password.
-vault_host_iac_password: ""
+vault_user_iac_pam_password: ""
 
 # --- NetBird overlay --------------------------------------------------------
 # This node's enrollment setup key; the management URL is non-secret and lives in
@@ -43,8 +43,8 @@ vault_remnanode_secret_key: ""
 # ==============================================================================
 # Control-generated secrets (written here when left empty)
 # ==============================================================================
-#   vault_host_iac_password      service-account password (only when no public
+#   vault_user_iac_pam_password      service-account password (only when no public
 #                                key is given)
-#   vault_host_admin_password    admin password (only when users.admin.create)
+#   vault_user_admin_pam_password    admin password (only when users.admin.create)
 # Existing non-empty values are preserved (never rotated).
 # ==============================================================================
