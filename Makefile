@@ -10,6 +10,7 @@ INVENTORY_HOSTS = ansible-inventory -i $(INV) --list 2>/dev/null | python3 -c 'i
 TAGS ?=
 TAGS_ARG = $(if $(TAGS),--tags $(TAGS),)
 HOST ?=
+FORCE ?=
 
 comma := ,
 HOST_LITERAL_BAD = $(strip $(findstring *,$(HOST))$(findstring ?,$(HOST))$(findstring [,$(HOST))$(findstring ],$(HOST))$(findstring !,$(HOST))$(findstring :,$(HOST)))
@@ -26,7 +27,6 @@ IP ?=
 PORT ?=
 
 $(foreach v,HOST IP PORT,$(if $(filter environment,$(origin $(v))),$(warning $(v) is inherited from the environment; pass $(v)=... explicitly if unintended)))
-REBUILD ?=
 
 export ANSIBLE_VAULT_PASSWORD_FILE := $(HOME)/.config/projects/remnawave-nodes-iac/ansible_vault_password
 VAULT_PYTHON := $(shell $(CURDIR)/scripts/ansible-python.sh)
@@ -207,8 +207,8 @@ prep: vault-init ## Scaffold a node: inventory entry and host_vars pair; HOST=<h
 
 .PHONY: rebuild-reset
 rebuild-reset:
-	@if [ -n "$(REBUILD)" ]; then \
-		echo "REBUILD=1: a changed host key will be accepted, cached facts and generated state are dropped"; \
+	@if [ -n "$(FORCE)" ]; then \
+		echo "FORCE=1: a changed host key will be accepted, cached facts and generated state are dropped"; \
 		echo "           delete host-returned secrets from vault.yml (tokens, setup keys) before the first run"; \
 		rm -rf .cache/facts; \
 	fi
@@ -241,8 +241,8 @@ hostkeys: vault-init
 		printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' > "$$pub"; \
 		ssh-keygen -lf "$$pub" 2>/dev/null | sed 's/^/  fingerprint: /' >&2 || true; \
 		if [ -n "$$old" ] && [ -n "$$(comm -23 <(printf '%s\n' "$$old") <(printf '%s\n' "$$new"))" ]; then \
-			if [ "$(FORCE)" != "1" ] && [ "$(REBUILD)" != "1" ]; then \
-				echo "ERROR: host key changed for $$key; verify the fingerprint, then re-run with FORCE=1 (or REBUILD=1 after a host rebuild)" >&2; failures=1; continue; \
+			if [ "$(FORCE)" != "1" ]; then \
+				echo "ERROR: host key changed for $$key; verify the fingerprint, then re-run with FORCE=1" >&2; failures=1; continue; \
 			fi; \
 			echo "  changed: replacing the recorded key" >&2; \
 		fi; \
@@ -364,12 +364,12 @@ lint: vault-init validate-knobs
 	gitleaks dir . --config .gitleaks.toml --no-banner --redact
 
 .PHONY: dry-run
-dry-run: vault-init rebuild-reset validate-knobs agent-fallback ## Preview the deploy with --check --diff; HOST=<hosts>, REBUILD=1 after a rebuild
+dry-run: vault-init rebuild-reset validate-knobs agent-fallback ## Preview the deploy with --check --diff; HOST=<hosts>, FORCE=1 after a rebuild
 	@test -n "$(DEPLOY_HOSTS)" || { echo "ERROR: every node is is_test_host: true; pass HOST=<name> to target a test node deliberately." >&2; exit 1; }
 	$(SSH_AGENT_RUN) $(ANS_PLAY) -i $(INV) $(PLAYBOOK) $(DEPLOY_ARG) --check --diff $(TAGS_ARG)
 
 .PHONY: deploy
-deploy: vault-init rebuild-reset hostkeys validate-knobs agent-fallback ## Bootstrap the selected nodes, then deploy the Remnawave node stack; HOST=<hosts>, TAGS=<tags>, REBUILD=1 after a rebuild; skips is_test_host: true nodes unless HOST is given
+deploy: vault-init rebuild-reset hostkeys validate-knobs agent-fallback ## Bootstrap the selected nodes, then deploy the Remnawave node stack; HOST=<hosts>, TAGS=<tags>, FORCE=1 after a rebuild; skips is_test_host: true nodes unless HOST is given
 	@set -e; \
 	hosts="$(DEPLOY_LIST)"; \
 	if [ -z "$$hosts" ]; then \

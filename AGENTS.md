@@ -321,9 +321,9 @@ Makefile interface and the per-host vault lifecycle.
 ## Rebuilt hosts
 
 A reinstalled host changes its SSH host key, and the cached facts belong to the
-old machine. Run the first deploy with `REBUILD=1`: `deploy` and `dry-run` then
+old machine. Run the first deploy with `FORCE=1`: `deploy` and `dry-run` then
 accept the changed key (printing the fingerprint), drop `.cache/facts` and print
 the reminder to delete host-returned secrets (tokens, setup keys) from
-`vault.yml`. The vault is never touched, and `REBUILD` is not a replacement for
-`FORCE` (the single, fingerprint-verified override). The convention is documented
-in `ansible-scaffold/docs/rebuild.md`.
+`vault.yml`. The vault is never touched, and `FORCE=1` is the single,
+fingerprint-verified override. The convention is documented in
+`ansible-scaffold/docs/rebuild.md`.

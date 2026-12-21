@@ -9,7 +9,7 @@ host at a time.
 1. **Probes the SSH identities** `[iac, root]` (key first, then password) and
    uses the first that can escalate: `iac` is proven with `sudo -n`, and `root`
    needs no escalation. A host key that does not match `known_hosts` is reported
-   as such (verify the fingerprint, then `REBUILD=1` or `make hostkeys FORCE=1`)
+   as such (verify the fingerprint, then `FORCE=1` or `make hostkeys FORCE=1`)
    instead of as a credential failure.
 2. **Creates/repairs the `iac` automation account** (`uid`/`gid` 6000 by default,
    group `iac`) with NOPASSWD sudo in `/etc/sudoers.d/iac`, unless it already

@@ -111,7 +111,7 @@
         fail_msg: >-
           SSH refused {{ probe_host }}:{{ probe_port }} before trying any
           credentials: the host key it presents does not match the recorded one.
-          Verify the new fingerprint out of band, then re-run with REBUILD=1
+          Verify the new fingerprint out of band, then re-run with FORCE=1
           (after a host rebuild) or `make hostkeys FORCE=1`. Drop the stale
           entry with `ssh-keygen -f ~/.ssh/known_hosts -R {{ probe_host }}` only
           after that verification.
