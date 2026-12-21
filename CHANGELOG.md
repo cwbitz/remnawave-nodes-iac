@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.1.0...v5.1.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **make:** retry ssh-keyscan before failing host key verification ([#67](https://github.com/cwbitz/remnawave-nodes-iac/issues/67)) ([9522703](https://github.com/cwbitz/remnawave-nodes-iac/commit/9522703f9f71281c0310f8ec9486693d44c41778))
+
 ## [5.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.0.5...v5.1.0) (2026-12-19)
 
 
