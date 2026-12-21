@@ -108,10 +108,16 @@ deploy.
 
 ## Rollback
 
+To remove the base firewall, set `firewall.enabled: false` in the host's
+`main.yml` and run `make deploy TAGS=firewall`. The cleanup path stops and
+disables the unit, drops the `inet basefw` table and removes the unit and
+ruleset.
+
+To lift the filter immediately without a deploy:
+
 ```bash
-# Revert to no base firewall on the host:
 ssh <host> 'systemctl disable --now firewall && nft delete table inet basefw'
 ```
 
-Then set `firewall.enabled: false` in the host's `main.yml` so a later
-deploy does not re-apply it.
+Then set `firewall.enabled: false` so the next deploy converges the removed
+files.
