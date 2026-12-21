@@ -10,8 +10,11 @@ services:
     user: "0:0"
     # Host networking so the agent can scrape the host-bound exporters on the
     # overlay address; the write endpoints are an overlay IP or a NetBird peer
-    # name, resolved through the agent's host resolver.
+    # name. Use the agent's embedded resolver explicitly so the container's
+    # Docker-generated /etc/resolv.conf cannot go stale across a reboot.
     network_mode: host
+    dns:
+      - "{{ overlay_ip }}"
     command:
       - run
       - /etc/alloy/config.alloy
