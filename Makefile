@@ -233,17 +233,26 @@ hostkeys: vault-init
 	while IFS=$$'\t' read -r name host port; do \
 		[ -n "$$name" ] || continue; \
 		echo "host key: $$name ($$host:$$port)"; \
+		if [ "$$port" = "22" ]; then key="$$host"; else key="[$$host]:$$port"; fi; \
+		old=$$(ssh-keygen -F "$$key" -f "$$tmp" 2>/dev/null | awk '!/^#/ && NF {print $$2" "$$3}' | sort); \
 		keys=""; \
 		for attempt in 1 2 3 4 5; do \
-			keys="$$(ssh-keyscan -T 5 -p "$$port" "$$host" 2>/dev/null | awk '$$2 ~ /^(ssh|ecdsa)-/')" || true; \
-			[ -n "$$keys" ] && break; \
-			[ "$$attempt" -eq 5 ] || sleep 2; \
+			scanned="$$(ssh-keyscan -T 5 -p "$$port" "$$host" 2>/dev/null | awk '$$2 ~ /^(ssh|ecdsa)-/')" || true; \
+			if [ -n "$$scanned" ]; then \
+				keys="$$(printf '%s\n%s\n' "$$keys" "$$scanned" | awk 'NF && !seen[$$2" "$$3]++')"; \
+			fi; \
+			if [ -n "$$keys" ]; then \
+				if [ -z "$$old" ]; then \
+					[ "$$attempt" -ge 3 ] && break; \
+				elif [ -z "$$(comm -23 <(printf '%s\n' "$$old") <(printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' | sort))" ]; then \
+					break; \
+				fi; \
+			fi; \
+			[ "$$attempt" -eq 5 ] || sleep 1; \
 		done; \
 		if [ -z "$$keys" ]; then \
 			echo "ERROR: ssh-keyscan returned no host key for $$host:$$port; entry left unchanged" >&2; failures=1; continue; \
 		fi; \
-		if [ "$$port" = "22" ]; then key="$$host"; else key="[$$host]:$$port"; fi; \
-		old=$$(ssh-keygen -F "$$key" -f "$$tmp" 2>/dev/null | awk '!/^#/ && NF {print $$2" "$$3}' | sort); \
 		new=$$(printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' | sort); \
 		printf '%s\n' "$$keys" | awk '{print $$2" "$$3}' > "$$pub"; \
 		ssh-keygen -lf "$$pub" 2>/dev/null | sed 's/^/  fingerprint: /' >&2 || true; \
