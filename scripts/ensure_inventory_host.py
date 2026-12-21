@@ -96,9 +96,9 @@ def _keep_existing(lines: list[str], entry_index: int, entry_indent: int, args) 
                 file=sys.stderr,
             )
         print(f"         Fix: edit {args.inventory}, or re-run with FORCE=1.", file=sys.stderr)
-        for key, (existing, _) in conflicts.items():
-            if existing:
-                print(f"effective {key}={existing}")
+        for key in ("ansible_host", "ansible_port"):
+            if current.get(key):
+                print(f"effective {key}={current[key]}")
         return 0
 
     new_lines = [l for l in lines]
