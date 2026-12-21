@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v6.0.0...v6.0.1) (2026-12-21)
+
+
+### Miscellaneous Chores
+
+* release 6.0.1 ([d8404bb](https://github.com/cwbitz/remnawave-nodes-iac/commit/d8404bb463b0cef1d88b41dcd5c08b47d9fff7e2))
+
 ## [6.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v5.1.1...v6.0.0) (2026-12-21)
 
 
