@@ -144,6 +144,7 @@
               'password': remnawave_target.users_root_pam_password,
               'privkey': remnawave_target.users.root.ssh.private_key,
               'become': false} }}
+      no_log: true
 
     - name: "Probe | Register the probed identity on the target host"
       ansible.builtin.add_host:
@@ -503,6 +504,7 @@
               'password': users_admin_pam_password | default('', true),
               'pubkey': users.admin.ssh.public_key | default('', true)} }}
         bootstrap_admin_defined: "{{ users.admin.create | default(false) | bool }}"
+      no_log: true
 
     - name: "Bootstrap | Provision the admin password (enabled, none supplied)"
       ansible.builtin.include_role:
