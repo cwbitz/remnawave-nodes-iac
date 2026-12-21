@@ -41,9 +41,9 @@ Prometheus/Grafana/Loki discovers peers from the NetBird API and scrapes `:9100`
 `endpoint` setup key (the default) makes a node discoverable with no exit/LAN
 routes. Shipping host logs (`monitoring.alloy.enabled`, a node-side option)
 additionally
-needs the central Loki published on the observer host's overlay IP
-(`docker-stack-iac`'s `loki_publish_addr`), because NetBird peer DNS names do not
-resolve on the node. See [`monitoring-security.md`](monitoring-security.md).
+needs the central Loki reachable at an overlay IP or the central peer's NetBird
+name (`<peer>.netbird.selfhosted`), which the node resolves through the agent's
+DNS; see [`monitoring-security.md`](monitoring-security.md).
 
 ## Scope
 
