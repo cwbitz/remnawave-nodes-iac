@@ -1,11 +1,4 @@
 ---
-- name: "SSHD | Remove a legacy project-named drop-in"
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop: "{{ sshd_conf_legacy | default([]) }}"
-  when: not ansible_check_mode
-
 - name: "SSHD | Validate the root-login policy"
   ansible.builtin.assert:
     that:
