@@ -76,7 +76,7 @@ in `inventory/host_vars/<host>/main.yml`; the vault schema is
 `inventory/host_vars/example/vault.yml.example`.
 
 A private-key path alone is **not** key mode: the account still gets a password
-(from `vault_host_iac_password`, generated when empty) so an unauthorized key
+(from `vault_user_iac_pam_password`, generated when empty) so an unauthorized key
 cannot lock you out; it becomes key-only once its **public**-key path is set
 (`users.iac.ssh.public_key`).
 

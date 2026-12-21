@@ -124,7 +124,7 @@
         fail_msg: >-
           Could not log in as iac or root with the configured credentials.
           Check inventory/host_vars/<host>/vault.yml for the passwords
-          (vault_host_iac_password, vault_host_root_password) and the main.yml
+          (vault_user_iac_pam_password, vault_user_root_pam_password) and the main.yml
           next to it for the key paths (users.iac.ssh.private_key,
           users.root.ssh.private_key), plus the host.
       when: probe.stdout | trim != 'HOSTKEY'
@@ -468,7 +468,7 @@
         secrets_component: "remnawave_bootstrap"
         secrets_vault_file: "vault.yml"
         secrets_list:
-          - var: "vault_host_iac_password"
+          - var: "vault_user_iac_pam_password"
             type: "base64"
             length: 18
       when: not (bootstrap_use_key | bool)
@@ -491,7 +491,7 @@
         create_home: true
         state: present
         password: >-
-          {{ (vault_host_iac_password | password_hash('sha512'))
+          {{ (vault_user_iac_pam_password | password_hash('sha512'))
              if not (bootstrap_use_key | bool) else omit }}
         update_password: on_create
       no_log: true
@@ -514,7 +514,7 @@
         secrets_component: "remnawave_admin"
         secrets_vault_file: "vault.yml"
         secrets_list:
-          - var: "vault_host_admin_password"
+          - var: "vault_user_admin_pam_password"
             type: "base64"
             length: 18
       when: bootstrap_admin_defined | bool
@@ -527,7 +527,7 @@
         shell: /bin/bash
         create_home: true
         state: present
-        password: "{{ vault_host_admin_password | password_hash('sha512') }}"
+        password: "{{ vault_user_admin_pam_password | password_hash('sha512') }}"
         update_password: on_create
       no_log: true
       when:
