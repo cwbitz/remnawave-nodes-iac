@@ -63,6 +63,36 @@ def test_view_with_the_wrong_password_fails_cleanly(
     assert "vault_zeta" not in result.stdout
 
 
+def test_write_encrypts_and_roundtrips(
+    run_ansible_python, vault_env, write_file, tmp_path
+):
+    plaintext = write_file("plaintext.yml", PLAINTEXT)
+    target = tmp_path / "vault.yml"
+
+    result = run_ansible_python("vault.py", "write", target, plaintext, env=vault_env)
+
+    assert result.returncode == 0, result.stderr
+    assert target.read_bytes().startswith(b"$ANSIBLE_VAULT")
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    viewed = run_ansible_python("vault.py", "view", target, env=vault_env)
+    assert viewed.returncode == 0
+    assert viewed.stdout == PLAINTEXT
+
+
+def test_write_failure_keeps_the_existing_vault(
+    run_ansible_python, vault_env, encrypted_vault, tmp_path
+):
+    path = encrypted_vault(PLAINTEXT)
+    before = path.read_bytes()
+
+    result = run_ansible_python(
+        "vault.py", "write", path, tmp_path / "missing.yml", env=vault_env
+    )
+
+    assert result.returncode == 1
+    assert path.read_bytes() == before
+
+
 def test_missing_password_file_fails_cleanly(
     tmp_path, run_ansible_python, vault_env, encrypted_vault
 ):
