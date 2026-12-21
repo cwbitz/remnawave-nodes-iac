@@ -507,6 +507,17 @@
     - (overlay_ip | default('', true) | length) > 0
     - monitoring_bouncers.rc | default(1) == 0
 
+- name: "Monitoring | Resolve stale CrowdSec firewall bouncer parent names"
+  ansible.builtin.set_fact:
+    monitoring_stale_firewall_bouncer_parents: >-
+      {{ (monitoring_stale_firewall_bouncers | default([]))
+         | map('regex_replace', '@.*$', '')
+         | unique | list }}
+  when:
+    - crowdsec_enabled | bool
+    - (overlay_ip | default('', true) | length) > 0
+    - monitoring_bouncers.rc | default(1) == 0
+
 - name: "Monitoring | Remove stale CrowdSec firewall bouncer registrations"
   ansible.builtin.command:
     argv:
@@ -514,8 +525,10 @@
       - bouncers
       - delete
       - "{{ item }}"
-  loop: "{{ monitoring_stale_firewall_bouncers | default([]) }}"
-  changed_when: true
+      - --ignore-missing
+  loop: "{{ monitoring_stale_firewall_bouncer_parents | default([]) }}"
+  register: monitoring_bouncer_delete
+  changed_when: monitoring_bouncer_delete.rc == 0
   when:
     - crowdsec_enabled | bool
     - (overlay_ip | default('', true) | length) > 0
@@ -540,6 +553,7 @@
     - monitoring_bouncers.rc | default(1) == 0
     - monitoring_bouncer_config.stat.exists | default(false)
     - not (monitoring_canonical_firewall_bouncer | default(false) | bool)
+      or 'cs-firewall-bouncer' in (monitoring_stale_firewall_bouncer_parents | default([]))
     - not ansible_check_mode
 
 - name: "Monitoring | Restart the CrowdSec firewall bouncer after registration cleanup"
