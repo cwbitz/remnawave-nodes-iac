@@ -95,3 +95,12 @@
           tags: [agent, monitoring]
       tags: [agent, monitoring]
       when: not (netbird_enabled | default(false) | bool)
+
+    - name: "Firewall | Retire the host firewall when disabled"
+      ansible.builtin.include_role:
+        name: firewall
+        tasks_from: cleanup
+        apply:
+          tags: [firewall]
+      tags: [firewall]
+      when: not (firewall_enabled | default(false) | bool)

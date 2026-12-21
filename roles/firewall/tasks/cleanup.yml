@@ -1,0 +1,53 @@
+---
+- name: "Firewall | Stat the managed unit file for cleanup"
+  ansible.builtin.stat:
+    path: "{{ firewall_service_path }}"
+  register: firewall_cleanup_unit
+
+- name: "Firewall | Stop and disable the managed firewall unit"
+  ansible.builtin.systemd_service:
+    name: "{{ firewall_service_name }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+  when:
+    - firewall_cleanup_unit.stat.exists | default(false)
+    - not ansible_check_mode
+
+- name: "Firewall | Read the loaded nftables tables for cleanup"
+  ansible.builtin.command: "{{ firewall_nft }} list tables"
+  register: firewall_cleanup_tables
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: "Firewall | Drop the managed table"
+  ansible.builtin.command:
+    argv:
+      - "{{ firewall_nft }}"
+      - delete
+      - table
+      - inet
+      - "{{ firewall_table }}"
+  changed_when: true
+  when:
+    - not ansible_check_mode
+    - ('table inet ' ~ firewall_table) in (firewall_cleanup_tables.stdout | default(''))
+
+- name: "Firewall | Remove the managed unit and ruleset"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ firewall_service_path }}"
+    - "{{ firewall_conf }}"
+  register: firewall_cleanup_files
+  when: not ansible_check_mode
+
+- name: "Firewall | Reload systemd after removing the managed unit"
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when:
+    - not ansible_check_mode
+    - firewall_cleanup_files.changed | default(false)
