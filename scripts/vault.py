@@ -106,12 +106,28 @@ def encrypt_file(path: Path) -> int:
     return 0
 
 
+def write_file(path: Path, plaintext_path: Path) -> int:
+    try:
+        write_encrypted(path, Path(plaintext_path).read_bytes(), mode=0o600)
+    except Exception as error:  # noqa: BLE001
+        print(f"ERROR: could not write {path}: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["view", "encrypt"])
+    parser.add_argument("command", choices=["view", "encrypt", "write"])
     parser.add_argument("vault", type=Path)
+    parser.add_argument("plaintext", type=Path, nargs="?")
     args = parser.parse_args()
-    return view(args.vault) if args.command == "view" else encrypt_file(args.vault)
+    if args.command == "view":
+        return view(args.vault)
+    if args.command == "encrypt":
+        return encrypt_file(args.vault)
+    if args.plaintext is None:
+        parser.error("write requires a plaintext file")
+    return write_file(args.vault, args.plaintext)
 
 
 if __name__ == "__main__":
