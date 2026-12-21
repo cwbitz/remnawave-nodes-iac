@@ -134,7 +134,7 @@ def test_allowlisted_subnet_is_accepted(run_python, tmp_path):
 
 
 def test_real_mailbox_is_rejected(run_python, tmp_path):
-    root = init_repo(tmp_path, {"README.md": "Contact: ops@" + "corp.example-domain.fr\n"})
+    root = init_repo(tmp_path, {"README.md": "Contact: ops@" + "corp.test\n"})
 
     result = run_python("check_repo_privacy.py", root)
 
