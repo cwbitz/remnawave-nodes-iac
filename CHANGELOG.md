@@ -1,5 +1,25 @@
 # Changelog
 
+## [7.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v6.1.0...v7.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **vault:** rename user password keys to vault_user_* ([#5](https://github.com/cwbitz/remnawave-nodes-iac/issues/5))
+
+### Bug Fixes
+
+* **bootstrap:** hide secret-bearing probe results ([#8](https://github.com/cwbitz/remnawave-nodes-iac/issues/8)) ([c73bda3](https://github.com/cwbitz/remnawave-nodes-iac/commit/c73bda39494b8a465f58305d4ca139353a46e2f7))
+* **make:** harden SSH host-key refresh ([#7](https://github.com/cwbitz/remnawave-nodes-iac/issues/7)) ([098054b](https://github.com/cwbitz/remnawave-nodes-iac/commit/098054bd651bfa9a70cbd92b309c4da6383741c2))
+* **monitoring:** make convergence check-safe and reconcile the firewall bouncer ([#10](https://github.com/cwbitz/remnawave-nodes-iac/issues/10)) ([033dba6](https://github.com/cwbitz/remnawave-nodes-iac/commit/033dba69521e610b3593cbb0ca2f05b3705390a0))
+* **scripts:** report effective inventory address on conflict ([#6](https://github.com/cwbitz/remnawave-nodes-iac/issues/6)) ([da78499](https://github.com/cwbitz/remnawave-nodes-iac/commit/da78499204422995c059302c89c8acfe03f424d2))
+* **vault:** write the encrypted vault atomically ([#9](https://github.com/cwbitz/remnawave-nodes-iac/issues/9)) ([7e8e72e](https://github.com/cwbitz/remnawave-nodes-iac/commit/7e8e72e6702ba047054850e25f54689ec2b435e7))
+
+
+### Code Refactoring
+
+* **vault:** rename user password keys to vault_user_* ([#5](https://github.com/cwbitz/remnawave-nodes-iac/issues/5)) ([e9738a3](https://github.com/cwbitz/remnawave-nodes-iac/commit/e9738a3eacd8a3b62400baf2cc672d6f5920f53d))
+
 ## [6.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v6.0.1...v6.1.0) (2026-12-21)
 
 
