@@ -51,7 +51,13 @@ it to test nodes. `disabled` is the default.
 
 The Debian packages self-configure: crowdsec enables `crowdsecurity/linux` +
 `crowdsecurity/sshd` and reads `ssh.service` from journald; the firewall bouncer
-registers its LAPI key against the local LAPI on install.
+registers its LAPI key against the local LAPI on install. Convergence reconciles
+the registration to a single canonical `cs-firewall-bouncer` entry on the
+overlay address: stale registrations (the package's loopback entry, a
+timestamp-suffixed duplicate, or an auto-created `<name>@<ip>` child) are pruned
+by deleting their parent registration, the canonical bouncer is re-registered
+with the configured API key when missing or pruned, then the bouncer service is
+restarted.
 
 ## Overlay + discovery
 
