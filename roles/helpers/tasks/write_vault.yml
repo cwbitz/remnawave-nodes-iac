@@ -47,18 +47,16 @@
       no_log: true
       changed_when: false
 
-    - name: "VaultWrite | Encrypt into the vault file"
+    - name: "VaultWrite | Encrypt and atomically replace the vault file"
       ansible.builtin.command:
         argv:
-          - "{{ helper_ansible_vault_bin }}"
-          - encrypt
-          - --vault-password-file
-          - "{{ helper_vault_password_file }}"
-          - --encrypt-vault-id
-          - default
-          - --output
+          - "{{ ansible_playbook_python }}"
+          - "{{ role_path }}/../../scripts/vault.py"
+          - write
           - "{{ write_vault_dir }}/{{ write_vault_file }}"
           - "{{ write_vault_tmp.path }}"
+      environment:
+        ANSIBLE_VAULT_PASSWORD_FILE: "{{ helper_vault_password_file }}"
       changed_when: true
       no_log: true
   always:
