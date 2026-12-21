@@ -203,7 +203,7 @@
   when: crowdsec_enabled | bool
   tags: [crowdsec]
 
-- name: "Monitoring | Remove the legacy Debian firewall bouncer package"
+- name: "Monitoring | Remove the conflicting crowdsec-firewall-bouncer package"
   ansible.builtin.apt:
     name: crowdsec-firewall-bouncer
     state: absent
