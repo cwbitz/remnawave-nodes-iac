@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v6.0.1...v6.1.0) (2026-12-21)
+
+
+### Features
+
+* **firewall:** retire the host firewall when disabled ([#3](https://github.com/cwbitz/remnawave-nodes-iac/issues/3)) ([95997a7](https://github.com/cwbitz/remnawave-nodes-iac/commit/95997a751fdb56b0ed2a8c219e81122fbbd672f1))
+
 ## [6.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v6.0.0...v6.0.1) (2026-12-21)
 
 
