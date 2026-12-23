@@ -64,13 +64,13 @@
   roles:
     - role: agent
       tags: [agent, monitoring]
-      when: netbird_enabled | default(false) | bool
+      when: netbird_enable | default(false) | bool
     - role: monitoring
       tags: [monitoring]
-      when: monitoring_enabled | default(false) | bool
+      when: monitoring_enable | default(false) | bool
     - role: firewall
       tags: [firewall]
-      when: firewall_enabled | default(false) | bool
+      when: firewall_enable | default(false) | bool
     - role: users
       tags: [users]
     - role: sshd
@@ -85,7 +85,7 @@
         apply:
           tags: [monitoring]
       tags: [monitoring]
-      when: not (monitoring_enabled | default(false) | bool)
+      when: not (monitoring_enable | default(false) | bool)
 
     - name: "Agent | Retire the overlay agent when disabled"
       ansible.builtin.include_role:
@@ -94,7 +94,7 @@
         apply:
           tags: [agent, monitoring]
       tags: [agent, monitoring]
-      when: not (netbird_enabled | default(false) | bool)
+      when: not (netbird_enable | default(false) | bool)
 
     - name: "Firewall | Retire the host firewall when disabled"
       ansible.builtin.include_role:
@@ -103,4 +103,4 @@
         apply:
           tags: [firewall]
       tags: [firewall]
-      when: not (firewall_enabled | default(false) | bool)
+      when: not (firewall_enable | default(false) | bool)

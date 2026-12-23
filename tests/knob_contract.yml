@@ -266,19 +266,19 @@
     - name: Set a boolean overlay toggle
       ansible.builtin.set_fact:
         netbird:
-          enabled: true
+          enable: true
     - name: Assert the schema accepts a boolean overlay toggle
       ansible.builtin.assert:
-        that: "{{ operator_knob_nested['netbird.enabled'] }}"
+        that: "{{ operator_knob_nested['netbird.enable'] }}"
         quiet: true
 
     - name: Set a string overlay toggle
       ansible.builtin.set_fact:
         netbird:
-          enabled: "yes"
+          enable: "yes"
     - name: Evaluate the schema with a string overlay toggle
       ansible.builtin.assert:
-        that: "{{ operator_knob_nested['netbird.enabled'] }}"
+        that: "{{ operator_knob_nested['netbird.enable'] }}"
         quiet: true
       register: string_overlay_toggle
       ignore_errors: true
@@ -317,7 +317,7 @@
       ansible.builtin.set_fact:
         monitoring:
           node_exporter:
-            enabled: true
+            enable: true
     - name: Assert the schema accepts a grouped mapping
       ansible.builtin.assert:
         that: "{{ operator_knob_schema.monitoring }}"
@@ -325,7 +325,7 @@
 
     - name: Set the monitoring group to a string
       ansible.builtin.set_fact:
-        monitoring: "enabled"
+        monitoring: "enable"
     - name: Evaluate the schema with a string group
       ansible.builtin.assert:
         that: "{{ operator_knob_schema.monitoring }}"
@@ -346,11 +346,11 @@
       ansible.builtin.set_fact:
         monitoring:
           crowdsec:
-            enabled: true
+            enable: true
     - name: Assert the monitoring slice is derived on
       ansible.builtin.assert:
         that:
-          - monitoring_enabled | bool
+          - monitoring_enable | bool
         quiet: true
 
     - name: Disable every monitoring component
@@ -359,23 +359,23 @@
     - name: Assert the monitoring slice is derived off
       ansible.builtin.assert:
         that:
-          - not (monitoring_enabled | bool)
+          - not (monitoring_enable | bool)
         quiet: true
 
     - name: Set a boolean IPv6 toggle
       ansible.builtin.set_fact:
-        ipv6_enabled: true
+        ipv6_enable: true
     - name: Assert the schema accepts a boolean IPv6 toggle
       ansible.builtin.assert:
-        that: "{{ operator_knob_schema.ipv6_enabled }}"
+        that: "{{ operator_knob_schema.ipv6_enable }}"
         quiet: true
 
     - name: Set a string IPv6 toggle
       ansible.builtin.set_fact:
-        ipv6_enabled: "true"
+        ipv6_enable: "true"
     - name: Evaluate the schema with a string IPv6 toggle
       ansible.builtin.assert:
-        that: "{{ operator_knob_schema.ipv6_enabled }}"
+        that: "{{ operator_knob_schema.ipv6_enable }}"
         quiet: true
       register: string_ipv6
       ignore_errors: true

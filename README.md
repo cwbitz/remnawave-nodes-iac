@@ -40,18 +40,18 @@ Panel, the management URL + a setup key for the overlay).
    the SSH identities `iac → root`, creates the
    least-privilege `iac` automation account (NOPASSWD sudo) when needed, and installs Docker
    Engine + the Compose v2 plugin. Optionally sets APT/Docker registry mirrors
-   and the kernel IPv6 switches (`ipv6_enabled`) that the Panel's dual-stack
+   and the kernel IPv6 switches (`ipv6_enable`) that the Panel's dual-stack
    `listen: "::"` profile depends on.
-2. **Overlay** (`roles/agent`, `netbird.enabled`): joins the host to the NetBird
+2. **Overlay** (`roles/agent`, `netbird.enable`): joins the host to the NetBird
    mesh so the Panel and the central Prometheus/Alloy reach it with no public
    port.
 3. **Host monitoring + security** (`roles/monitoring`): each component is
    independent — `prometheus-node-exporter` when
-   `monitoring.node_exporter.enabled`, `crowdsec` + its nftables
-   `crowdsec-firewall-bouncer` when `monitoring.crowdsec.enabled`, and the Alloy
-   container stack when `monitoring.alloy.enabled`. The slice runs while any one
+   `monitoring.node_exporter.enable`, `crowdsec` + its nftables
+   `crowdsec-firewall-bouncer` when `monitoring.crowdsec.enable`, and the Alloy
+   container stack when `monitoring.alloy.enable`. The slice runs while any one
    is enabled and cleans up when all three are off.
-4. **Host firewall** (`roles/firewall`, opt-in via `firewall.enabled`): a
+4. **Host firewall** (`roles/firewall`, opt-in via `firewall.enable`): a
    default-deny inbound base firewall (a dedicated nftables table), so
    `NODE_PORT` — and everything else — is reachable only over the overlay. The
    overlay, the WireGuard UDP port and the declared public ports (the SSH/admin
@@ -107,7 +107,7 @@ source of truth; never edit the file on the host.
 
 > Keep the node's `NODE_PORT` **off the public internet**: the Panel is the TLS
 > client and reaches the node over the NetBird overlay. Enable
-> `firewall.enabled` (opt-in, default `false`) so `roles/firewall` drops
+> `firewall.enable` (opt-in, default `false`) so `roles/firewall` drops
 > `NODE_PORT`; see `docs/components/panel-contract.md`.
 
 ## NetBird overlay inputs
@@ -119,7 +119,7 @@ host's `main.yml` and the enrollment setup key in the vault:
 ```yaml
 # inventory/host_vars/<host>/main.yml
 netbird:
-  enabled: true
+  enable: true
   management_url: ""   # empty = NetBird Cloud; a self-hosted mesh sets its URL
 
 # inventory/host_vars/<host>/vault.yml

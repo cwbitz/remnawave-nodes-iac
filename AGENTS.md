@@ -92,7 +92,7 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
 - `make agent` / `make monitoring` — the overlay join and the host
   monitoring/security parts (`make monitoring` joins the overlay first). The host
   firewall (`roles/firewall`), key-only SSH (`roles/sshd`) and the agent
-  (`roles/agent`, `netbird.enabled`) are part of `site.yml`; `make deploy
+  (`roles/agent`, `netbird.enable`) are part of `site.yml`; `make deploy
   TAGS=firewall` / `TAGS=sshd` runs only one of them. With
   `monitoring.alloy.verify_push` the run snapshots Alloy's write counters and
   fails when no new sample was acknowledged or a write was dropped while it
@@ -161,14 +161,14 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
   verification fails. `sshd.password_authentication` and
   `sshd.kbd_interactive_authentication` keep password login open when true;
   `sshd.permit_root_login` pins the root policy.
-- The overlay is off by default (`netbird.enabled: false`): enable it on every
+- The overlay is off by default (`netbird.enable: false`): enable it on every
   node the Panel and the central Prometheus/Alloy must reach, since monitoring
   binds the exporter to the overlay address.
 - Host keys are refreshed before every bootstrap/deploy; a **changed** key is
   refused after printing its fingerprint — verify it out of band, then re-run
   `make hostkeys FORCE=1`.
 - Keep a node's `NODE_PORT` off the public internet — the Panel is the TLS client
-  and reaches the node over the NetBird overlay (enable `firewall.enabled` so
+  and reaches the node over the NetBird overlay (enable `firewall.enable` so
   `roles/firewall` enforces it; see
   `docs/components/panel-contract.md`).
 - The Remnawave Node image publishes version tags (e.g. `3.4.6`) as well as
