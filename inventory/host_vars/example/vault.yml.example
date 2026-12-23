@@ -12,19 +12,16 @@
 # account is created). This file holds only the passwords.
 # `make deploy` probes [iac, root], uses the first that works, and authorizes
 # each supplied public key for its account (empty is ignored; keys are never
-# generated).
-#
-# A private-key path without a public key is NOT key mode: the account still gets
-# a password (from vault_user_iac_pam_password, generated here when left empty) so
-# an unauthorized key cannot lock you out. An identity becomes key-only once its
-# public-key path is set.
+# generated). The roles/users preflight requires both `users.iac.ssh.public_key`
+# and `users.iac.ssh.private_key` paths; `vault_user_iac_pam_password` is still
+# applied as the account's PAM password (generated here when left empty).
 vault_user_root_pam_password: ""
 # The optional human 'admin' operator account (created only when
 # users.admin.create is true in main.yml); it always gets a password for console
 # login and sudo, plus any configured public key.
 vault_user_admin_pam_password: ""
-# The `iac` automation account the bootstrap creates/repairs (name fixed); its
-# public key switches the account to key auth instead of a generated password.
+# The `iac` automation account the bootstrap creates/repairs (name fixed); it
+# gets both configured SSH key paths plus this PAM password.
 vault_user_iac_pam_password: ""
 
 # --- NetBird overlay --------------------------------------------------------
@@ -43,8 +40,7 @@ vault_remnanode_secret_key: ""
 # ==============================================================================
 # Control-generated secrets (written here when left empty)
 # ==============================================================================
-#   vault_user_iac_pam_password      service-account password (only when no public
-#                                key is given)
+#   vault_user_iac_pam_password      service-account PAM password
 #   vault_user_admin_pam_password    admin password (only when users.admin.create)
 # Existing non-empty values are preserved (never rotated).
 # ==============================================================================
