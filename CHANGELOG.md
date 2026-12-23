@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v7.0.1...v7.0.2) (2026-12-23)
+
+
+### Documentation
+
+* **make:** align lint, test and tag documentation ([#17](https://github.com/cwbitz/remnawave-nodes-iac/issues/17)) ([b7a0425](https://github.com/cwbitz/remnawave-nodes-iac/commit/b7a04256ecf1964cee7a37139cbd61566519168a))
+* **monitoring:** document Alloy push model and pinned CrowdSec packages ([#16](https://github.com/cwbitz/remnawave-nodes-iac/issues/16)) ([a704036](https://github.com/cwbitz/remnawave-nodes-iac/commit/a70403612f1ab12600985295d0e7d93d07315b38))
+* **users:** align account, vault and rotate documentation ([#15](https://github.com/cwbitz/remnawave-nodes-iac/issues/15)) ([2d161aa](https://github.com/cwbitz/remnawave-nodes-iac/commit/2d161aa0f7ed54994c51945754d2b52356e4953d))
+
 ## [7.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v7.0.0...v7.0.1) (2026-12-21)
 
 
