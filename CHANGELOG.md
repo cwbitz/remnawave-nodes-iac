@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.0.0...v8.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bootstrap:** resolve admin username and make probe idempotent ([#24](https://github.com/cwbitz/remnawave-nodes-iac/issues/24)) ([f368767](https://github.com/cwbitz/remnawave-nodes-iac/commit/f3687678776e623f8e1c5b48dae2717cd76d9789))
+
 ## [8.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v7.0.2...v8.0.0) (2026-12-23)
 
 
