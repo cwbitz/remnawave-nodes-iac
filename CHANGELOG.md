@@ -1,5 +1,22 @@
 # Changelog
 
+## [8.0.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v7.0.2...v8.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **users:** migrate admin account schema and make bootstrap idempotent
+* **config:** standardize project enable switches to enable
+
+### Features
+
+* **users:** migrate admin account schema and make bootstrap idempotent ([5aa559b](https://github.com/cwbitz/remnawave-nodes-iac/commit/5aa559bf310ecdb5993a5b6bcc37660ab264b0fb))
+
+
+### Code Refactoring
+
+* **config:** standardize project enable switches to enable ([57326e0](https://github.com/cwbitz/remnawave-nodes-iac/commit/57326e05e7ba1604b730467e6f4d365452780be6))
+
 ## [7.0.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v7.0.1...v7.0.2) (2026-12-23)
 
 
