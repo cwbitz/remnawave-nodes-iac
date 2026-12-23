@@ -150,6 +150,7 @@
       ansible.builtin.add_host:
         name: "{{ bootstrap_target }}"
         probe_identity: "{{ probe.stdout | trim }}"
+      changed_when: false
 
     - name: "Probe | Report the working identity"
       ansible.builtin.debug:
@@ -572,8 +573,8 @@
           {%-   set ident_ssh = ident.ssh | default({}, true) -%}
           {%-   set pubkey_path = ident_ssh.public_key | default('', true) -%}
           {%-   if (id != 'admin' or (bootstrap_admin_defined | default(false) | bool))
-                 and (pubkey_path | string | trim) | length > 0 -%}
-          {%-     set user_name = 'root' if id == 'root' else ('iac' if id == 'iac' else ident.name) -%}
+             and (pubkey_path | string | trim) | length > 0 -%}
+          {%-     set user_name = 'root' if id == 'root' else ('iac' if id == 'iac' else (ident.username | default('', true) | string | trim)) -%}
           {%-     set ns.specs = ns.specs + [{'id': id, 'user': user_name, 'path': pubkey_path}] -%}
           {%-   endif -%}
           {%- endfor -%}
