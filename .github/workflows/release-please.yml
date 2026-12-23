@@ -4,6 +4,12 @@ name: release-please
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      release-as:
+        description: Version to release as (e.g. 7.0.2)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -34,6 +40,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token || secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          release-as: ${{ inputs.release-as || '' }}
 
       - name: Enable auto-merge for a non-breaking release pull request
         if: ${{ steps.release.outputs.prs_created == 'true' }}
