@@ -185,10 +185,11 @@ every step — the bootstrap loop, `site.yml`, `agent`/`monitoring`, `dry-run` a
 | `make dry-run` | `site.yml --check --diff` | Safe preview. |
 | `make print [HOST=]` | — | Resolved host vars incl. decrypted vault. |
 
-`make deploy TAGS=remnanode` (or `TAGS=monitoring`, `TAGS=firewall`, `TAGS=sshd`)
-runs only that role. The internal `make lint` (syntax check + `ansible-lint` +
-unit tests + the knob contract) is
-hidden from `make help`.
+`make deploy TAGS=remnanode` (or `TAGS=monitoring`, `TAGS=firewall`, `TAGS=sshd`,
+`TAGS=agent`, `TAGS=users`) runs only that role. The internal `make lint` (syntax
+check + `ansible-lint`, yamllint, shellcheck, Python compile, knob contract,
+example/design audits, host-key/privacy checks, gitleaks) is hidden from
+`make help`; the helper unit tests are the separate `make test`.
 
 ## Secrets
 

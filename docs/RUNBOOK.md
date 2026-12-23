@@ -56,8 +56,9 @@ make dry-run         # dry run (--check --diff)
 make deploy          # bootstrap every node, then deploy the node stack
 ```
 
-`make lint` (syntax check + `ansible-lint` + the unit tests + the knob contract)
-is an internal CI check, hidden from `make help`.
+`make lint` (syntax checks, `ansible-lint`, linters, knob contract and audits)
+is an internal CI check, hidden from `make help`; helper unit tests are the
+separate `make test`.
 
 Hosts marked `is_test_host: true` are skipped by `make deploy`/`dry-run` unless
 named explicitly with `HOST=<name>`.
