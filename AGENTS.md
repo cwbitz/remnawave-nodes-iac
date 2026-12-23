@@ -34,7 +34,7 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
   setup key (`vault_netbird_setup_key`), the Remnawave node secret
   (`vault_remnanode_secret_key`) and the control-generated service-account
   passwords (`vault_user_iac_pam_password`, and `vault_user_admin_pam_password` only
-  when `users.admin.create` is true). Schema reference:
+  when `users.admin.username` is true). Schema reference:
   `inventory/host_vars/example/vault.yml.example`.
 - Vault password file:
   `~/.config/projects/remnawave-nodes-iac/ansible_vault_password` (set in

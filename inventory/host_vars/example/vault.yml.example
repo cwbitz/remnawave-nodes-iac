@@ -17,7 +17,7 @@
 # applied as the account's PAM password (generated here when left empty).
 vault_user_root_pam_password: ""
 # The optional human 'admin' operator account (created only when
-# users.admin.create is true in main.yml); it always gets a password for console
+# users.admin.username is set in main.yml); it always gets a password for console
 # login and sudo, plus any configured public key.
 vault_user_admin_pam_password: ""
 # The `iac` automation account the bootstrap creates/repairs (name fixed); it
@@ -41,6 +41,6 @@ vault_remnanode_secret_key: ""
 # Control-generated secrets (written here when left empty)
 # ==============================================================================
 #   vault_user_iac_pam_password      service-account PAM password
-#   vault_user_admin_pam_password    admin password (only when users.admin.create)
+#   vault_user_admin_pam_password    admin password (only when users.admin.username)
 # Existing non-empty values are preserved (never rotated).
 # ==============================================================================

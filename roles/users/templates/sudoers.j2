@@ -1,4 +1,4 @@
 iac ALL=(ALL) NOPASSWD: ALL
-{% if users.admin.create | default(false) | bool %}
-{{ users.admin.name }} ALL=(ALL) ALL
+{% if users_admin_enable | default(false) | bool %}
+{{ users_admin_username }} ALL=(ALL) ALL
 {% endif %}

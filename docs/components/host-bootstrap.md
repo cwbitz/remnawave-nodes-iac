@@ -38,7 +38,7 @@ itself); mirror and tuning knobs are opt-in. It targets one host at a time.
    is rendered to `/etc/apt/sources.list.d/remnawave-mirror.list`.
 5. **Authorizes configured SSH public keys** (`users.<id>.ssh.public_key` in the
    host's `main.yml`; only the configured admin account is included when
-   `users.admin.create` is true).
+   `users.admin.username` is true).
 6. **Optionally enforces the kernel IPv6 switches** (`ipv6_enable`, default
    `false`): writes `net.ipv6.conf.all.disable_ipv6=0`,
    `net.ipv6.conf.default.disable_ipv6=0`,
@@ -80,7 +80,7 @@ For `iac`, roles/users preflight requires both `users.iac.ssh.public_key` and
 still applied as the account's PAM password (generated when empty). Root needs a
 private-key path or `vault_user_root_pam_password`.
 
-`users.admin.create: true` additionally creates the optional human `admin`
+`users.admin.username is set` additionally creates the optional human `admin`
 account (console login + sudo), which always gets a password plus any configured
 key.
 

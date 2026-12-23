@@ -19,7 +19,7 @@ is_test_host: false
 # --- SSH connection identities ------------------------------------------------
 # Account name and key paths are non-secret (passwords stay in vault.yml).
 # The optional human `admin` account may be renamed; `iac` is a fixed name. It is
-# created only while users.admin.create is true: console login + sudo, always
+# created only while users.admin.username is set: console login + sudo, always
 # with a password (generated into vault_user_admin_pam_password when empty) plus any
 # configured public key.
 users:
@@ -31,11 +31,6 @@ users:
     ssh:
       public_key: ""
       private_key: ""
-  admin:
-    create: false
-    name: operator
-    ssh:
-      public_key: ""
 # ==============================================================================
 # Host bootstrap (part of `make deploy`; not part of `site.yml`)
 # ==============================================================================

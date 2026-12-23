@@ -35,7 +35,7 @@
           {% for id in probe_identities %}
           PROBE_{{ id | upper }}_USER={{ ('iac' if id == 'iac' else 'root') | quote }}
           PROBE_{{ id | upper }}_PW={{ remnawave_target['users_' ~ id ~ '_pam_password'] | quote }}
-          PROBE_{{ id | upper }}_KEY={{ remnawave_target.users[id].ssh.private_key | quote }}
+          PROBE_{{ id | upper }}_KEY={{ ((remnawave_target.users | default({}, true)).get(id, {}).get('ssh', {}).get('private_key', '')) | quote }}
           {% endfor %}
           PROBE_IDENTITIES={{ probe_identities | map('upper') | join(' ') | quote }}
         dest: "{{ probe_credentials_dir }}/{{ bootstrap_target }}.env"
@@ -142,7 +142,7 @@
              if (probe_identity | lower) == 'iac' else
              {'user': 'root',
               'password': remnawave_target.users_root_pam_password,
-              'privkey': remnawave_target.users.root.ssh.private_key,
+              'privkey': ((remnawave_target.users | default({}, true)).get('root', {}).get('ssh', {}).get('private_key', '')),
               'become': false} }}
       no_log: true
 
@@ -453,6 +453,27 @@
       when: docker_registry_mirrors | default([]) | length > 0
       notify: Restart docker
 
+    - name: "Bootstrap | Check whether the iac and admin accounts already exist"
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ item }}"
+        fail_key: false
+      loop:
+        - iac
+        - "{{ ((users | default({}, true)).get('admin') | default({}, true)).get('username', '') }}"
+      register: bootstrap_account_lookup
+      when: item | length > 0
+
+    - name: "Bootstrap | Record whether the iac and admin accounts already exist"
+      ansible.builtin.set_fact:
+        bootstrap_iac_exists: >-
+          {{ 'iac' in ((bootstrap_account_lookup.results[0].ansible_facts | default({}))
+              .getent_passwd | default({})) }}
+        bootstrap_admin_exists: >-
+          {{ ((users | default({}, true)).get('admin') | default({}, true)).get('username', '')
+             in ((bootstrap_account_lookup.results[1].ansible_facts | default({}))
+                 .getent_passwd | default({})) }}
+
     - name: "Bootstrap | Resolve the service account settings"
       ansible.builtin.set_fact:
         bootstrap_service_user: "iac"
@@ -471,14 +492,18 @@
           - var: "vault_user_iac_pam_password"
             type: "base64"
             length: 18
-      when: not (bootstrap_use_key | bool)
+      when:
+        - not (bootstrap_use_key | bool)
+        - not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Ensure the service-account group exists"
       ansible.builtin.group:
         name: "{{ bootstrap_service_user }}"
         gid: "{{ users.iac.gid | default(6000) }}"
         state: present
-      when: probe_identity | lower != 'iac'
+      when:
+        - probe_identity | lower != 'iac'
+        - not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Create/repair the service account"
       ansible.builtin.user:
@@ -495,15 +520,16 @@
              if not (bootstrap_use_key | bool) else omit }}
         update_password: on_create
       no_log: true
-      when: probe_identity | lower != 'iac'
+      when:
+        - probe_identity | lower != 'iac'
+        - not (bootstrap_iac_exists | bool)
 
     - name: "Bootstrap | Resolve the admin identity settings"
       ansible.builtin.set_fact:
         bootstrap_admin: >-
-          {{ {'user': users.admin.name,
-              'password': users_admin_pam_password | default('', true),
-              'pubkey': users.admin.ssh.public_key | default('', true)} }}
-        bootstrap_admin_defined: "{{ users.admin.create | default(false) | bool }}"
+          {{ {'user': ((users | default({}, true)).get('admin') | default({}, true)).get('username', '')} }}
+        bootstrap_admin_defined: >-
+          {{ ((((users | default({}, true)).get('admin') | default({}, true)).get('username', '') | default('', true) | string | trim) | length) > 0 }}
       no_log: true
 
     - name: "Bootstrap | Provision the admin password (enabled, none supplied)"
@@ -517,7 +543,9 @@
           - var: "vault_user_admin_pam_password"
             type: "base64"
             length: 18
-      when: bootstrap_admin_defined | bool
+      when:
+        - bootstrap_admin_defined | bool
+        - not (bootstrap_admin_exists | bool)
 
     - name: "Bootstrap | Create/repair the admin account"
       ansible.builtin.user:
@@ -532,6 +560,7 @@
       no_log: true
       when:
         - bootstrap_admin_defined | bool
+        - not (bootstrap_admin_exists | bool)
         - bootstrap_admin.user != 'root'
         - bootstrap_admin.user != bootstrap_service_user
 
@@ -540,10 +569,12 @@
         bootstrap_pubkey_specs: >-
           {%- set ns = namespace(specs=[]) -%}
           {%- for id, ident in users.items() -%}
+          {%-   set ident_ssh = ident.ssh | default({}, true) -%}
+          {%-   set pubkey_path = ident_ssh.public_key | default('', true) -%}
           {%-   if (id != 'admin' or (bootstrap_admin_defined | default(false) | bool))
-                 and (ident.ssh.public_key | default('', true) | string | trim) | length > 0 -%}
+                 and (pubkey_path | string | trim) | length > 0 -%}
           {%-     set user_name = 'root' if id == 'root' else ('iac' if id == 'iac' else ident.name) -%}
-          {%-     set ns.specs = ns.specs + [{'id': id, 'user': user_name, 'path': ident.ssh.public_key}] -%}
+          {%-     set ns.specs = ns.specs + [{'id': id, 'user': user_name, 'path': pubkey_path}] -%}
           {%-   endif -%}
           {%- endfor -%}
           {{ ns.specs }}
