@@ -149,12 +149,12 @@ def test_local_receiver_verifies_the_push_automatically() -> None:
     knobs = KNOBS.read_text(encoding="utf-8")
     block = re.search(r"alloy_verify_push: >-\n(?:\s+.*\n)+", knobs)
     assert block, "alloy_verify_push derivation is missing"
-    assert "alloy_verify_receiver_enabled | bool" in block.group(0)
+    assert "alloy_verify_receiver_enable | bool" in block.group(0)
 
 
 def test_local_receiver_joins_the_monitoring_compose_project() -> None:
     compose = COMPOSE.read_text(encoding="utf-8")
-    assert "{% if alloy_verify_receiver_enabled | bool %}" in compose
+    assert "{% if alloy_verify_receiver_enable | bool %}" in compose
     assert "container_name: alloy-verify-receiver" in compose
     assert "./verify-receiver.conf:/etc/nginx/conf.d/default.conf:ro" in compose
 

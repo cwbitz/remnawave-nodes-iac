@@ -1,7 +1,7 @@
 # Host firewall
 
 `roles/firewall/` — the host's **base firewall**: default-deny inbound, opt-in per
-host (`firewall.enabled: true` in `inventory/host_vars/<host>/main.yml`; default
+host (`firewall.enable: true` in `inventory/host_vars/<host>/main.yml`; default
 `false`). Reached via `make deploy` (`TAGS=firewall`) or
 `playbooks/site.yml`. Debian-family only.
 
@@ -60,7 +60,7 @@ and the table's own `wt0` accept keeps the tunnel up in the meantime.
 Operator knobs live in `inventory/host_vars/<host>/main.yml` (see
 `host_vars/example/main.yml`):
 
-- `firewall.enabled` — per-host opt-in (default `false`).
+- `firewall.enable` — per-host opt-in (default `false`).
 - `firewall.public_tcp_ports` / `firewall.public_udp_ports` — the public ports
   the Node serves. The TCP list must contain the SSH/admin port as a single port
   (default `["22"]`, matching the inventory `ansible_port`; the role refuses to
@@ -108,7 +108,7 @@ deploy.
 
 ## Rollback
 
-To remove the base firewall, set `firewall.enabled: false` in the host's
+To remove the base firewall, set `firewall.enable: false` in the host's
 `main.yml` and run `make deploy TAGS=firewall`. The cleanup path stops and
 disables the unit, drops the `inet basefw` table and removes the unit and
 ruleset.
@@ -119,5 +119,5 @@ To lift the filter immediately without a deploy:
 ssh <host> 'systemctl disable --now firewall && nft delete table inet basefw'
 ```
 
-Then set `firewall.enabled: false` so the next deploy converges the removed
+Then set `firewall.enable: false` so the next deploy converges the removed
 files.

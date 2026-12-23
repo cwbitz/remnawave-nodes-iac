@@ -43,7 +43,7 @@ WIRING = {
 }
 EXTRA = {
     "mirrors", "allow_root_login", "timezone",
-    "is_test_host", "ipv6_enabled",
+    "is_test_host", "ipv6_enable",
 }
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\s+(.*))?$")

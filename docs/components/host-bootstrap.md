@@ -39,7 +39,7 @@ itself); mirror and tuning knobs are opt-in. It targets one host at a time.
 5. **Authorizes configured SSH public keys** (`users.<id>.ssh.public_key` in the
    host's `main.yml`; only the configured admin account is included when
    `users.admin.create` is true).
-6. **Optionally enforces the kernel IPv6 switches** (`ipv6_enabled`, default
+6. **Optionally enforces the kernel IPv6 switches** (`ipv6_enable`, default
    `false`): writes `net.ipv6.conf.all.disable_ipv6=0`,
    `net.ipv6.conf.default.disable_ipv6=0`,
    `net.ipv6.conf.<default interface>.disable_ipv6=0` and
@@ -54,11 +54,11 @@ pieces, each owned by a different layer:
 
 | Piece | Owner | Fails how |
 |---|---|---|
-| Kernel IPv6 enabled and `net.ipv6.bindv6only=0` | this project (`ipv6_enabled`) | Xray cannot bind `::` (node offline) when IPv6 is off; with `bindv6only=1` the listener silently accepts IPv6 only, so every IPv4 client is lost |
+| Kernel IPv6 enabled and `net.ipv6.bindv6only=0` | this project (`ipv6_enable`) | Xray cannot bind `::` (node offline) when IPv6 is off; with `bindv6only=1` the listener silently accepts IPv6 only, so every IPv4 client is lost |
 | `"listen": "::"` in the config profile | `docker-stack-iac` (Panel) | the inbounds stay IPv4-only |
 | A reachable address (A/AAAA or an IPv6 literal) | the operator's DNS / Panel host | clients never try the family |
 
-`ipv6_enabled: true` makes the host side declarative and gated: the run fails
+`ipv6_enable: true` makes the host side declarative and gated: the run fails
 with an actionable message when the kernel has no IPv6 support or booted with
 `ipv6.disable=1` on the cmdline (that one needs a reboot, which the role never
 triggers). With the knob `false` the host is left untouched; the run only warns

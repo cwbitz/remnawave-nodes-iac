@@ -2,7 +2,7 @@
 
 `roles/agent/` — joins a node to the NetBird mesh by running the
 `netbirdio/netbird` agent container in `agent_dir` = `/opt/netbird-agent`. Reached
-via `make agent`, `site.yml` or `monitoring.yml`; `netbird.enabled` (default
+via `make agent`, `site.yml` or `monitoring.yml`; `netbird.enable` (default
 `false`) controls it, and the role carries a cleanup path for the opt-out (the
 container is removed, while the `netbird_config` volume is kept so re-enabling
 keeps the peer identity). Enable it on every node the Panel and the central

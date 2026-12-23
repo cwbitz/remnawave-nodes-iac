@@ -1,8 +1,8 @@
 # Host monitoring & security
 
 `roles/monitoring/` — optional, opt-in per host through its component toggles
-(`monitoring.node_exporter.enabled`, `monitoring.crowdsec.enabled`,
-`monitoring.alloy.enabled`; all default `false`). The slice runs while at least
+(`monitoring.node_exporter.enable`, `monitoring.crowdsec.enable`,
+`monitoring.alloy.enable`; all default `false`). The slice runs while at least
 one component is enabled and is retired when all three are off. Reached via
 `make monitoring` or as part of `site.yml`. Debian-family only.
 
@@ -19,7 +19,7 @@ one component is enabled and is retired when all three are off. Reached via
 - `crowdsec-firewall-bouncer` — enforces CrowdSec decisions via nftables. **Not a
   base firewall**: it only acts on CrowdSec decisions (the base firewall is
   `roles/firewall`, see [`firewall.md`](firewall.md)).
-- `grafana/alloy` (optional, `monitoring.alloy.enabled`) — ships host journal
+- `grafana/alloy` (optional, `monitoring.alloy.enable`) — ships host journal
   logs to a central Loki reachable at `monitoring.alloy.loki_push_url` over the
   overlay (an overlay IP, or preferably the central peer's NetBird name
   `<peer>.netbird.selfhosted`, which the alloy container resolves through the
@@ -62,7 +62,7 @@ restarted.
 ## Overlay + discovery
 
 The exporters are reachable over the overlay: `site.yml` and `monitoring.yml`
-run `roles/agent` before this role, and `netbird.enabled` (default `false`)
+run `roles/agent` before this role, and `netbird.enable` (default `false`)
 keeps every node joined.
 The sibling `docker-stack-iac` Prometheus receives the metrics through the Alloy
 remote-write push; nothing scrapes the node from outside, and the push cadence
@@ -75,10 +75,10 @@ remote-write push; nothing scrapes the node from outside, and the push cadence
 and runs its `cleanup` tasks when all three are off;
 `roles/monitoring/tasks/main.yml` runs the same cleanup for a component disabled
 on its own. Cleanup stops and disables
-`prometheus-node-exporter` (`monitoring.node_exporter.enabled: false`), stops
+`prometheus-node-exporter` (`monitoring.node_exporter.enable: false`), stops
 and disables `crowdsec` and `crowdsec-firewall-bouncer`
-(`monitoring.crowdsec.enabled: false`), and takes the Alloy compose stack down
-(`monitoring.alloy.enabled: false`, only when a rendered
+(`monitoring.crowdsec.enable: false`), and takes the Alloy compose stack down
+(`monitoring.alloy.enable: false`, only when a rendered
 `/opt/monitoring/docker-compose.yml` exists). Packages and rendered configuration
 stay in place, so re-enabling a component needs only `make deploy`; units are
 guarded on `ansible_facts.services`, so a host that never installed them is
@@ -86,4 +86,4 @@ untouched.
 
 The role gathers facts itself, so it does not depend on a prior fact-gathering
 pass. A host with every component disabled is cleaned up without installing
-anything; the overlay is controlled separately by `netbird.enabled`.
+anything; the overlay is controlled separately by `netbird.enable`.

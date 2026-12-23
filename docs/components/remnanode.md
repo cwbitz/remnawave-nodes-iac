@@ -38,7 +38,7 @@ toggle `false` everywhere a node is expected to serve traffic.
 - The rendered compose file holds the live `SECRET_KEY`; it is mode `0600` and the
   render task is `no_log`. It is gitignored — never commit it.
 - The container is `network_mode: host`, so `NODE_PORT` is exposed on every
-  interface unless `firewall.enabled` is set. `roles/firewall` then closes it to
+  interface unless `firewall.enable` is set. `roles/firewall` then closes it to
   the public internet (reachable over the NetBird overlay only) — see
   [`firewall.md`](firewall.md). The Xray inbounds the Panel pushes are public by
   design; declare their ports there.
@@ -46,7 +46,7 @@ toggle `false` everywhere a node is expected to serve traffic.
 Inbound IPv6 is Panel-side: the config profile's inbounds must listen on `::`
 rather than `0.0.0.0`, which is owned by `docker-stack-iac`. The host side of that
 listener — kernel IPv6 enabled and `net.ipv6.bindv6only=0` so the same socket
-still accepts IPv4 — is `ipv6_enabled` in the host's `main.yml` (see
+still accepts IPv4 — is `ipv6_enable` in the host's `main.yml` (see
 [`host-bootstrap.md`](host-bootstrap.md)). `roles/firewall` already covers both
 families through its `table inet`.
 

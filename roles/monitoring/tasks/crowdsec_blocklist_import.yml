@@ -9,7 +9,7 @@
     secrets_list:
       - {var: "vault_crowdsec_blocklist_import_machine_password", type: "hex", length: 32}
       - {var: "vault_crowdsec_blocklist_import_bouncer_key", type: "hex", length: 32}
-  when: crowdsec_blocklist_import_enabled | bool
+  when: crowdsec_blocklist_import_enable | bool
   tags: [crowdsec_blocklist_import]
 
 - name: "BlocklistImport | List the LAPI machine accounts"
@@ -18,7 +18,7 @@
   register: monitoring_blocklist_machines
   changed_when: false
   failed_when: false
-  when: crowdsec_blocklist_import_enabled | bool
+  when: crowdsec_blocklist_import_enable | bool
   tags: [crowdsec_blocklist_import]
 
 - name: "BlocklistImport | Register the importer machine account"
@@ -32,7 +32,7 @@
   environment:
     CROWDSEC_MACHINE_PASSWORD: "{{ vault_crowdsec_blocklist_import_machine_password }}"
   when:
-    - crowdsec_blocklist_import_enabled | bool
+    - crowdsec_blocklist_import_enable | bool
     - "'crowdsec-blocklist-import' not in (monitoring_blocklist_machines.stdout | default(''))"
   changed_when: true
   no_log: true
@@ -44,7 +44,7 @@
   register: monitoring_blocklist_bouncers
   changed_when: false
   failed_when: false
-  when: crowdsec_blocklist_import_enabled | bool
+  when: crowdsec_blocklist_import_enable | bool
   tags: [crowdsec_blocklist_import]
 
 - name: "BlocklistImport | Register the importer bouncer"
@@ -58,7 +58,7 @@
   environment:
     CROWDSEC_BOUNCER_KEY: "{{ vault_crowdsec_blocklist_import_bouncer_key }}"
   when:
-    - crowdsec_blocklist_import_enabled | bool
+    - crowdsec_blocklist_import_enable | bool
     - "'crowdsec-blocklist-import' not in (monitoring_blocklist_bouncers.stdout | default(''))"
   changed_when: true
   no_log: true
@@ -69,7 +69,7 @@
     name: "{{ crowdsec_blocklist_import_image }}:{{ crowdsec_blocklist_import_version }}"
     source: pull
   when:
-    - crowdsec_blocklist_import_enabled | bool
+    - crowdsec_blocklist_import_enable | bool
     - not ansible_check_mode
   tags: [crowdsec_blocklist_import]
 
@@ -100,7 +100,7 @@
         'TZ': timezone | default('UTC', true)
       } | combine(crowdsec_blocklist_import_extra_env | default({})) }}
   when:
-    - crowdsec_blocklist_import_enabled | bool
+    - crowdsec_blocklist_import_enable | bool
     - not ansible_check_mode
   no_log: true
   tags: [crowdsec_blocklist_import]
@@ -110,6 +110,6 @@
     name: crowdsec_blocklist_import
     state: absent
   when:
-    - not (crowdsec_blocklist_import_enabled | bool)
+    - not (crowdsec_blocklist_import_enable | bool)
     - not ansible_check_mode
   tags: [crowdsec_blocklist_import]

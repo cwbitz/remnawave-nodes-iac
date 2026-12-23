@@ -44,7 +44,7 @@ conventions and gotchas.
    file is already the committed template.
 4. Keep `NODE_PORT` **off the public internet** — the Panel reaches the node over
    the NetBird overlay (`docs/components/panel-contract.md`). Enable
-   `firewall.enabled` so `roles/firewall` drops it, keep the SSH/admin port
+   `firewall.enable` so `roles/firewall` drops it, keep the SSH/admin port
    (22 by default) in `firewall.public_tcp_ports`, and declare the Xray inbounds
    the Panel pushes so public proxy ports stay open.
 
@@ -116,7 +116,7 @@ make monitoring   # overlay + node_exporter + CrowdSec + firewall bouncer
   (`/etc/systemd/system/prometheus-node-exporter.service.d/10-overlay-wait.conf`)
   waits for the overlay at boot (the agent container creates it after systemd
   started the unit).
-- With `monitoring.alloy.enabled`, `monitoring.alloy.verify_push: true` reads
+- With `monitoring.alloy.enable`, `monitoring.alloy.verify_push: true` reads
   Alloy's counters after the stack is up and fails when no new sample was
   acknowledged within ~90s or a write was dropped while the check ran. On a
   disposable node set `monitoring.alloy.verify_receiver.mode: ack` (leave both
@@ -132,7 +132,7 @@ make monitoring   # overlay + node_exporter + CrowdSec + firewall bouncer
 make deploy TAGS=firewall   # apply the default-deny inbound firewall only
 ```
 
-- With `firewall.enabled: true`, `roles/firewall` keeps `NODE_PORT` (and
+- With `firewall.enable: true`, `roles/firewall` keeps `NODE_PORT` (and
   everything else) off the public internet: only the overlay, the WireGuard UDP
   port and the declared public ports (the SSH/admin port and the Xray inbounds)
   are reachable. Details: `docs/components/firewall.md`.
@@ -222,7 +222,7 @@ ssh <host> 'systemctl status firewall && nft list table inet basefw'
   credential store and keep `NODE_PORT` off the public internet (the Panel reaches
   the node over the overlay).
 - Monitoring knobs in `host_vars/<host>/main.yml`: per-component
-  `monitoring.{node_exporter,crowdsec,alloy}.enabled`,
+  `monitoring.{node_exporter,crowdsec,alloy}.enable`,
   `monitoring.node_exporter.collectors`,
   `monitoring.crowdsec.generate_webui_machine_password`, and Alloy journal
   presets (`monitoring.alloy.journal_presets` / `journal_extras`).
@@ -277,7 +277,7 @@ severity; `tests/` holds the automated suite.
       starting the container.
 - [ ] Monitoring: packages and units are installed; node_exporter and CrowdSec
       listen on the overlay only (`ss -lntp`, plus an off-host probe); the bouncer
-      is loaded in nftables. With `monitoring.alloy.enabled`, all containers run and an
+      is loaded in nftables. With `monitoring.alloy.enable`, all containers run and an
       unreachable Loki is a warning, not a failure.
 - [ ] `monitoring.alloy.verify_receiver.mode: ack` (both URL knobs empty): the run
       passes, `alloy-verify-receiver` is up and listens only on
@@ -289,10 +289,10 @@ severity; `tests/` holds the automated suite.
       disables only that unit. Master off (untagged `playbooks/monitoring.yml`)
       stops and disables all units and removes the Alloy stack, keeping packages;
       re-enabling restores them without reinstalling.
-- [ ] `make deploy TAGS=monitoring` with `monitoring.node_exporter.enabled`,
-      `monitoring.crowdsec.enabled` and `monitoring.alloy.enabled` all false
+- [ ] `make deploy TAGS=monitoring` with `monitoring.node_exporter.enable`,
+      `monitoring.crowdsec.enable` and `monitoring.alloy.enable` all false
       retires the slice (the cleanup tasks inherit the tag); the same holds for
-      `TAGS=agent` with `netbird.enabled: false` on a disposable host.
+      `TAGS=agent` with `netbird.enable: false` on a disposable host.
 - [ ] Firewall: default drop; only loopback, overlay, WireGuard, established,
       ICMP and the declared public/admin ports are accepted; `NODE_PORT` is not
       reachable from the public internet; a list without the SSH port is refused
@@ -374,7 +374,7 @@ archive, so no backup file is written.
 
 The optional blocklist importer runs next to the LAPI and is controlled by:
 
-- `monitoring.crowdsec.blocklist_import.enabled` — deploy the importer;
+- `monitoring.crowdsec.blocklist_import.enable` — deploy the importer;
 - `monitoring.crowdsec.blocklist_import.preset` — `embedded` (~20k
   high-confidence IPs), `server` (conservative server set), or `max` (all
   feeds);

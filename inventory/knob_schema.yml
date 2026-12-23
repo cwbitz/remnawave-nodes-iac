@@ -9,7 +9,7 @@ operator_knob_schema:
     or (timezone | string) is match('^[A-Za-z0-9_+/-]+$')
   users: "users is mapping"
   install_docker: "install_docker is not defined or install_docker is boolean"
-  ipv6_enabled: "ipv6_enabled is not defined or ipv6_enabled is boolean"
+  ipv6_enable: "ipv6_enable is not defined or ipv6_enable is boolean"
   mirrors: >-
     mirrors is not defined
     or ((mirrors is mapping)
@@ -32,8 +32,8 @@ operator_knob_schema:
   netbird: "netbird is not defined or netbird is mapping"
 
 operator_knob_nested:
-  firewall.enabled: >-
-    ((firewall | default({}, true)).enabled | default(false)) is boolean
+  firewall.enable: >-
+    ((firewall | default({}, true)).enable | default(false)) is boolean
   firewall.public_tcp_ports: >-
     ((firewall | default({}, true)).public_tcp_ports | default([])) is sequence and
     not (((firewall | default({}, true)).public_tcp_ports | default([])) is string) and
@@ -55,8 +55,8 @@ operator_knob_nested:
   sshd.permit_root_login: >-
     ((sshd | default({}, true)).permit_root_login | default('no') | string)
     in ["no", "prohibit-password"]
-  monitoring.node_exporter.enabled: >-
-    (((monitoring | default({}, true)).node_exporter | default({})).enabled
+  monitoring.node_exporter.enable: >-
+    (((monitoring | default({}, true)).node_exporter | default({})).enable
      | default(false)) is boolean
   monitoring.node_exporter.collectors: >-
     (((monitoring | default({}, true)).node_exporter | default({})).collectors
@@ -65,8 +65,8 @@ operator_knob_nested:
      | default([])) is string) and
     not ((((monitoring | default({}, true)).node_exporter | default({})).collectors
      | default([])) is mapping)
-  monitoring.crowdsec.enabled: >-
-    (((monitoring | default({}, true)).crowdsec | default({})).enabled
+  monitoring.crowdsec.enable: >-
+    (((monitoring | default({}, true)).crowdsec | default({})).enable
      | default(false)) is boolean
   monitoring.crowdsec.generate_webui_machine_password: >-
     (((monitoring | default({}, true)).crowdsec | default({})).generate_webui_machine_password
@@ -74,9 +74,9 @@ operator_knob_nested:
   monitoring.crowdsec.blocklist_import: >-
     (((monitoring | default({}, true)).crowdsec | default({})).blocklist_import
      | default({})) is mapping
-  monitoring.crowdsec.blocklist_import.enabled: >-
+  monitoring.crowdsec.blocklist_import.enable: >-
     ((((monitoring | default({}, true)).crowdsec | default({})).blocklist_import
-     | default({})).enabled | default(false)) is boolean
+     | default({})).enable | default(false)) is boolean
   monitoring.crowdsec.blocklist_import.preset: >-
     ((((monitoring | default({}, true)).crowdsec | default({})).blocklist_import
      | default({})).preset | default('server') | string)
@@ -97,8 +97,8 @@ operator_knob_nested:
   monitoring.crowdsec.blocklist_import.extra_env: >-
     ((((monitoring | default({}, true)).crowdsec | default({})).blocklist_import
      | default({})).extra_env | default({})) is mapping
-  monitoring.alloy.enabled: >-
-    (((monitoring | default({}, true)).alloy | default({})).enabled
+  monitoring.alloy.enable: >-
+    (((monitoring | default({}, true)).alloy | default({})).enable
      | default(false)) is boolean
   monitoring.alloy.loki_push_url: >-
     (((monitoring | default({}, true)).alloy | default({})).loki_push_url
@@ -142,8 +142,8 @@ operator_knob_nested:
      | default([])) is string) and
     not ((((monitoring | default({}, true)).alloy | default({})).journal_extras
      | default([])) is mapping)
-  netbird.enabled: >-
-    ((netbird | default({}, true)).enabled | default(false)) is boolean
+  netbird.enable: >-
+    ((netbird | default({}, true)).enable | default(false)) is boolean
   netbird.management_url: >-
     ((netbird | default({}, true)).management_url | default('', true) | string | trim) == ''
     or ((netbird | default({}, true)).management_url | string) is match('^https?://[^\s]+$')

@@ -15,7 +15,7 @@ the Panel.
 **Keep `NODE_PORT` off the public internet.** The Panel is the TLS client and
 reaches the node over the NetBird overlay, so no public port and no static
 Panel-IP allowlist is needed — and a static allowlist is impractical when the
-Panel sits behind a rotating home-broadband IP. Enable `firewall.enabled` so
+Panel sits behind a rotating home-broadband IP. Enable `firewall.enable` so
 `roles/firewall` enforces this with a default-deny inbound base firewall (it is
 opt-in and off in the example); the CrowdSec firewall bouncer only enforces
 CrowdSec decisions on top of it.
@@ -41,7 +41,7 @@ scrapes `:9100` (node_exporter) and `:6060` (CrowdSec metrics) locally over the
 overlay and remote-writes to the central Prometheus (LAPI listens on `:8080`).
 Enrolling with the
 `endpoint` setup key (the default) makes a node discoverable with no exit/LAN
-routes. Shipping host logs (`monitoring.alloy.enabled`, a node-side option)
+routes. Shipping host logs (`monitoring.alloy.enable`, a node-side option)
 additionally
 needs the central Loki reachable at an overlay IP or the central peer's NetBird
 name (`<peer>.netbird.selfhosted`), which the node resolves through the agent's

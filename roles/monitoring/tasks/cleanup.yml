@@ -10,7 +10,7 @@
   when:
     - (svc_node_exporter ~ '.service') in ansible_facts.services
     - ansible_facts.services[svc_node_exporter ~ '.service'].status | default('') != 'not-found'
-    - not (monitoring_enabled | default(false) | bool) or not (node_exporter_enabled | default(false) | bool)
+    - not (monitoring_enable | default(false) | bool) or not (node_exporter_enable | default(false) | bool)
 
 - name: "Monitoring | Stop and disable the CrowdSec services"
   ansible.builtin.systemd_service:
@@ -23,7 +23,7 @@
   when:
     - (item ~ '.service') in ansible_facts.services
     - ansible_facts.services[item ~ '.service'].status | default('') != 'not-found'
-    - not (monitoring_enabled | default(false) | bool) or not (crowdsec_enabled | default(false) | bool)
+    - not (monitoring_enable | default(false) | bool) or not (crowdsec_enable | default(false) | bool)
 
 - name: "Monitoring | Check for a rendered Alloy stack"
   ansible.builtin.stat:
@@ -36,7 +36,7 @@
     state: absent
   when:
     - monitoring_compose.stat.exists
-    - not (monitoring_enabled | default(false) | bool) or not (alloy_enabled | default(false) | bool)
+    - not (monitoring_enable | default(false) | bool) or not (alloy_enable | default(false) | bool)
 
 - name: "Monitoring | Stat the Docker socket"
   ansible.builtin.stat:
@@ -49,5 +49,5 @@
     state: absent
   when:
     - monitoring_docker_socket.stat.exists
-    - not (crowdsec_enabled | default(false) | bool)
-      or not (crowdsec_blocklist_import_enabled | default(false) | bool)
+    - not (crowdsec_enable | default(false) | bool)
+      or not (crowdsec_blocklist_import_enable | default(false) | bool)

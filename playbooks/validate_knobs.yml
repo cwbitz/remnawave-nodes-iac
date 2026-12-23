@@ -118,11 +118,11 @@
     - name: Reject the removed monitoring master switch
       ansible.builtin.assert:
         that:
-          - (monitoring | default({}, true)).enabled is not defined
+          - (monitoring | default({}, true)).enable is not defined
         fail_msg: >-
-          {{ inventory_hostname }}: monitoring.enabled was removed. The slice now
-          runs when monitoring.node_exporter.enabled,
-          monitoring.crowdsec.enabled or monitoring.alloy.enabled is true; drop
+          {{ inventory_hostname }}: monitoring.enable was removed. The slice now
+          runs when monitoring.node_exporter.enable,
+          monitoring.crowdsec.enable or monitoring.alloy.enable is true; drop
           the key and toggle the components themselves.
         quiet: true
 
@@ -133,7 +133,7 @@
       ansible.builtin.assert:
         that:
           - verify_receiver_cfg.mode | default('disabled') == 'disabled'
-            or not (alloy_cfg.enabled | default(false) | bool)
+            or not (alloy_cfg.enable | default(false) | bool)
             or ((alloy_cfg.loki_push_url | default('', true) | string | trim) == ''
                 and (alloy_cfg.prometheus_remote_write_url | default('', true) | string | trim) == '')
         fail_msg: >-
