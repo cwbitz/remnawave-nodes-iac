@@ -87,8 +87,10 @@ key.
 ## Platform
 
 Debian-family Linux. Automatic Docker install is Debian-only; non-Debian is
-best-effort (install Docker yourself and re-run). CrowdSec and the nftables
-firewall bouncer come from the Debian repositories (present in Debian 13 / trixie).
+best-effort (install Docker yourself and re-run). CrowdSec `1.8.3` comes from the
+pinned packagecloud **bookworm** repository and the nftables firewall bouncer
+`crowdsec-firewall-bouncer-nftables=0.0.38` is installed from the configured
+Debian repositories (`roles/monitoring/vars/main.yml`).
 
 ## See also
 

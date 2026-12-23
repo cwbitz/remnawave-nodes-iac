@@ -32,7 +32,8 @@ Panel, the management URL + a setup key for the overlay).
 │        ▲                                                                   │
 └────────┼───────────────────────────────────────────────────────────────────┘
          │ Panel -> Node internal API (NODE_PORT, SECRET_KEY)
-         │ NetBird overlay -> Prometheus scrapes :9100 and :6060
+         │ NetBird overlay -> Alloy scrapes :9100 and :6060 locally,
+         │                    then remote-writes to central Prometheus
 ```
 
 1. **Host bootstrap** (`playbooks/bootstrap.yml`, `make deploy`): probes
@@ -44,10 +45,12 @@ Panel, the management URL + a setup key for the overlay).
 2. **Overlay** (`roles/agent`, `netbird.enabled`): joins the host to the NetBird
    mesh so the Panel and the central Prometheus/Alloy reach it with no public
    port.
-3. **Host monitoring + security** (`roles/monitoring`): installs
-   `prometheus-node-exporter`, `crowdsec` and the `crowdsec-firewall-bouncer`
-   (nftables) when any of `monitoring.node_exporter.enabled`,
-   `monitoring.crowdsec.enabled` or `monitoring.alloy.enabled` is true.
+3. **Host monitoring + security** (`roles/monitoring`): each component is
+   independent — `prometheus-node-exporter` when
+   `monitoring.node_exporter.enabled`, `crowdsec` + its nftables
+   `crowdsec-firewall-bouncer` when `monitoring.crowdsec.enabled`, and the Alloy
+   container stack when `monitoring.alloy.enabled`. The slice runs while any one
+   is enabled and cleans up when all three are off.
 4. **Host firewall** (`roles/firewall`, opt-in via `firewall.enabled`): a
    default-deny inbound base firewall (a dedicated nftables table), so
    `NODE_PORT` — and everything else — is reachable only over the overlay. The
