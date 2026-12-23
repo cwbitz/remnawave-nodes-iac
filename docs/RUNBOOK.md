@@ -17,13 +17,13 @@ conventions and gotchas.
   entry keeps the `CHANGE_ME_HOST_IP` placeholder that the site preflight
   rejects.
 - Non-secret settings go in `inventory/host_vars/<host>/main.yml`
-  (`remnanode_node_port`, `netbird.management_url`, ...); the vault holds the
-  SSH creds, `vault_netbird_setup_key` and the Remnawave node secret
-  `vault_remnanode_secret_key` (copied from the Panel's node). Edit the vault with
-  `make edit HOST=<host>`.
-- Create the non-root service account (as root, once): `make deploy`,
-  then point the connection at it in `vault.yml`. Deploys refuse root unless
-  `allow_root_login=true`.
+  (`remnanode_node_port`, `netbird.management_url`, `users.*.ssh` key paths, ...);
+  the vault holds the account passwords, `vault_netbird_setup_key` and the
+  Remnawave node secret `vault_remnanode_secret_key` (copied from the Panel's
+  node). Edit the vault with `make edit HOST=<host>`.
+- The bootstrap part of `make deploy` probes `[iac, root]`, creates/repairs the
+  non-root `iac` service account and authorizes its key on first run; subsequent
+  deploys connect as `iac` (unless `allow_root_login=true`).
 - SSH administration is managed by `roles/sshd` on every `site.yml` run
   (`sshd.password_authentication: false`, `sshd.kbd_interactive_authentication:
   false`, `sshd.permit_root_login: "no"` by default). It requires a keyed login
@@ -62,7 +62,7 @@ is an internal CI check, hidden from `make help`.
 Hosts marked `is_test_host: true` are skipped by `make deploy`/`dry-run` unless
 named explicitly with `HOST=<name>`.
 
-Focused tags: `monitoring`, `firewall`, `sshd`, `remnanode`
+Focused tags: `monitoring`, `agent`, `firewall`, `users`, `sshd`, `remnanode`
 (`make deploy TAGS=remnanode`).
 
 `make deploy` runs `playbooks/bootstrap.yml` once per host in the `remnanodes`
@@ -189,7 +189,7 @@ make deploy TAGS=sshd   # key-only SSH (roles/sshd)
 | Central Prometheus shows the node down | The peer joined with a group the observability stack discovers (`endpoint`); overlay up; `curl -s <overlay-ip>:9100/metrics` from another peer. |
 | `verify_push` fails: Alloy acknowledged no new sample | The receiver rejected or never answered the write. Check `docker logs alloy`, then POST `<prometheus_remote_write_url>/api/v1/write` and `<loki_push_url>/loki/api/v1/push` from the node: both must return 2xx (the knobs take base URLs; the role appends the path). On a disposable node set `monitoring.alloy.verify_receiver.mode: ack` and leave both URL knobs empty so the role runs the acknowledging receiver itself. |
 | node-exporter panels show "No data" although the target is up | The push cadence is too slow for the dashboards' 60s `rate()` windows: keep `monitoring.alloy.scrape_interval` at 15s (30s works, 60s yields a single sample per window). Check with `count_over_time(node_load1{instance="<host>"}[5m])` (≈20 points at 15s) and re-run `make deploy TAGS=monitoring`. |
-| `make deploy` refuses root | Expected: the bootstrap half of `make deploy` runs as root and creates the `iac` account, then the node stack is deployed as `iac` (and refuses a root connection unless overridden); set the `iac` credentials in `vault.yml` (or set `allow_root_login=true`). |
+| `make deploy` refuses root | Expected: the bootstrap half of `make deploy` runs as root and creates the `iac` account, then the node stack is deployed as `iac` (and refuses a root connection unless overridden); configure `users.iac.ssh.public_key`/`private_key` in `main.yml` (or set `allow_root_login=true`). |
 | SSH refuses the private key (`UNPROTECTED PRIVATE KEY FILE`, `are too open`) | The shared `scripts/run-with-ssh-agent.sh` starts the pinned Keychain agent, loads the vault keys and retries once. If it still fails, check the `users.<id>.ssh.private_key` paths and run `make agent-load`. |
 | `make deploy TAGS=sshd` failed and the host kept its previous login policy | Expected: the role reverted `/etc/ssh/sshd_config.d/00-sshd-hardening.conf` and failed. Read the task that failed (the key-only login probe is the usual one): the `iac` key must be authorized by `make deploy` and accepted by OpenSSH (`make agent-load` for a `/mnt/c` key). |
 | No usable SSH login after hardening | Recover from the provider console: `rm /etc/ssh/sshd_config.d/00-sshd-hardening.conf && systemctl reload ssh`, then set `sshd.password_authentication: true` in the host's `main.yml` and re-run. |
@@ -217,6 +217,9 @@ ssh <host> 'systemctl status firewall && nft list table inet basefw'
 - `SECRET_KEY` authenticates the node to the Panel — treat `vault.yml` as a live
   credential store and keep `NODE_PORT` off the public internet (the Panel reaches
   the node over the overlay).
+- Rotate project-generated secrets with `make rotate HOST=<host>` (or name
+  specific keys as arguments/`SECRET=<key>`): it backs up the vault under
+  `backup/vaults/<host>/`, replaces the selected generated values, then deploys.
 
 ## 8. Manual verification on a disposable host
 

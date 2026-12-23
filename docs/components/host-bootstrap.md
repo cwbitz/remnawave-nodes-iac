@@ -1,8 +1,8 @@
 # Host bootstrap
 
-`playbooks/bootstrap.yml` (`make deploy [HOST=]`) — optional, opt-in, and
-never part of `playbooks/site.yml`; `make deploy` runs it first. It targets one
-host at a time.
+`playbooks/bootstrap.yml` (`make deploy [HOST=]`) — mandatory first-deploy host
+setup run by `make deploy` before `playbooks/site.yml` (never part of `site.yml`
+itself); mirror and tuning knobs are opt-in. It targets one host at a time.
 
 ## What it does
 
@@ -75,10 +75,10 @@ The `users.root` / `users.iac` / `users.admin` identities are configured per hos
 in `inventory/host_vars/<host>/main.yml`; the vault schema is
 `inventory/host_vars/example/vault.yml.example`.
 
-A private-key path alone is **not** key mode: the account still gets a password
-(from `vault_user_iac_pam_password`, generated when empty) so an unauthorized key
-cannot lock you out; it becomes key-only once its **public**-key path is set
-(`users.iac.ssh.public_key`).
+For `iac`, roles/users preflight requires both `users.iac.ssh.public_key` and
+`users.iac.ssh.private_key` paths to be set; `vault_user_iac_pam_password` is
+still applied as the account's PAM password (generated when empty). Root needs a
+private-key path or `vault_user_root_pam_password`.
 
 `users.admin.create: true` additionally creates the optional human `admin`
 account (console login + sudo), which always gets a password plus any configured

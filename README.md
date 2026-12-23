@@ -150,10 +150,11 @@ make install
 #    (otherwise the entry keeps the CHANGE_ME_HOST_IP placeholder the site
 #    preflight rejects), PORT sets ansible_port.
 make prep HOST=remnanode-1 IP=203.0.113.10
-#    - edit inventory/host_vars/remnanode-1/main.yml   (non-secret: NODE_PORT, NetBird URL, ...)
+#    - edit inventory/host_vars/remnanode-1/main.yml   (non-secret: NODE_PORT,
+#      NetBird URL, SSH key paths, ...)
 #    - edit the encrypted vault:
 make edit HOST=remnanode-1
-#      (SSH creds, NetBird setup key, SECRET_KEY)
+#      (passwords, NetBird setup key, SECRET_KEY)
 
 # 3. Bootstrap once, then dry-run and deploy
 make deploy
@@ -177,6 +178,7 @@ every step — the bootstrap loop, `site.yml`, `agent`/`monitoring`, `dry-run` a
 | `make agent` | `agent.yml` | Join the nodes to the NetBird overlay only. |
 | `make monitoring` | `monitoring.yml` | overlay join + node_exporter + CrowdSec + firewall bouncer. |
 | `make update [HOST=]` | `site.yml` (after prompting) | Show the risk warning, require confirming `y` at the `N/y` prompt, rewrite the pinned image versions, then deploy to the selected nodes. |
+| `make rotate [SECRET...] HOST=` | `deploy` | Back up the host vault under `backup/vaults/<host>/`, rotate project-generated secrets (or just the named ones), then redeploy. Requires exactly one host. |
 | `make dry-run` | `site.yml --check --diff` | Safe preview. |
 | `make print [HOST=]` | — | Resolved host vars incl. decrypted vault. |
 
@@ -188,9 +190,10 @@ hidden from `make help`.
 ## Secrets
 
 Never commit vaults. The single per-host encrypted vault
-`inventory/host_vars/<host>/vault.yml` holds the SSH identity values, the NetBird
-setup key, the Remnawave `SECRET_KEY`, and the control-generated service-account
-password (when no public key is given). It is gitignored and never committed, even
+`inventory/host_vars/<host>/vault.yml` holds the service-account PAM passwords
+(`vault_user_{root,iac,admin}_pam_password`), the NetBird setup key, the
+Remnawave `SECRET_KEY`, and the control-generated service-account passwords.
+SSH account names and key paths live in `main.yml`. It is gitignored and never committed, even
 encrypted; the committed schema reference is
 `inventory/host_vars/example/vault.yml.example`.
 
@@ -219,6 +222,7 @@ roles/agent               # NetBird overlay agent (mesh join)
 roles/monitoring          # node_exporter + CrowdSec + firewall bouncer (+ agent)
 roles/firewall            # default-deny inbound base firewall (nftables)
 roles/sshd                # SSH administration (managed sshd drop-in)
+roles/users               # root/iac/admin account contract (keys, sudoers, passwords)
 roles/remnanode           # the Remnawave Node container
 roles/helpers/            # shared vault-secret provisioning + Docker install
 docs/                     # this repo's docs (RUNBOOK.md, components/)
