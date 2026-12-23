@@ -36,8 +36,10 @@ the vault; neither is resolved from netbird-management-iac's vars/vault. See
 
 ## Central observability (`docker-stack-iac`)
 
-Prometheus/Grafana/Loki discovers peers from the NetBird API and scrapes `:9100`
-(node_exporter) and `:6060` (CrowdSec LAPI) over the overlay. Enrolling with the
+Prometheus/Grafana/Loki discovers peers from the NetBird API; Alloy on the node
+scrapes `:9100` (node_exporter) and `:6060` (CrowdSec metrics) locally over the
+overlay and remote-writes to the central Prometheus (LAPI listens on `:8080`).
+Enrolling with the
 `endpoint` setup key (the default) makes a node discoverable with no exit/LAN
 routes. Shipping host logs (`monitoring.alloy.enabled`, a node-side option)
 additionally

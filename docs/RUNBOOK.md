@@ -105,8 +105,11 @@ make monitoring   # overlay + node_exporter + CrowdSec + firewall bouncer
 
 - The overlay setup key is `vault_netbird_setup_key`; its auto-group decides what
   the central observability stack discovers.
-- The exporters bind the overlay address (node_exporter `:9100`, CrowdSec LAPI
-  `:6060`) and are discovered by the sibling `docker-stack-iac` Prometheus.
+- The exporters bind the overlay address (node_exporter `:9100`; CrowdSec
+  metrics `:6060` and LAPI `:8080`). With
+  `monitoring.alloy.prometheus_remote_write_url` set, Alloy scrapes them locally
+  and remote-writes to the sibling `docker-stack-iac` Prometheus; nothing scrapes
+  the node from outside.
 - node_exporter has no listen knob: the overlay address is the only listener, and
   a systemd drop-in
   (`/etc/systemd/system/prometheus-node-exporter.service.d/10-overlay-wait.conf`)
@@ -188,7 +191,7 @@ make deploy TAGS=sshd   # key-only SSH (roles/sshd)
 | Overlay peer has no `wt0` address | Valid `vault_netbird_setup_key` and `netbird.management_url` (main.yml); `docker logs netbird`. A changed management URL needs a fresh key + reset `netbird_config` volume. |
 | Central Prometheus shows the node down | The peer joined with a group the observability stack discovers (`endpoint`); overlay up; `curl -s <overlay-ip>:9100/metrics` from another peer. |
 | `verify_push` fails: Alloy acknowledged no new sample | The receiver rejected or never answered the write. Check `docker logs alloy`, then POST `<prometheus_remote_write_url>/api/v1/write` and `<loki_push_url>/loki/api/v1/push` from the node: both must return 2xx (the knobs take base URLs; the role appends the path). On a disposable node set `monitoring.alloy.verify_receiver.mode: ack` and leave both URL knobs empty so the role runs the acknowledging receiver itself. |
-| node-exporter panels show "No data" although the target is up | The push cadence is too slow for the dashboards' 60s `rate()` windows: keep `monitoring.alloy.scrape_interval` at 15s (30s works, 60s yields a single sample per window). Check with `count_over_time(node_load1{instance="<host>"}[5m])` (≈20 points at 15s) and re-run `make deploy TAGS=monitoring`. |
+| node-exporter panels show "No data" although the target is up | The push cadence is too slow for the dashboards' 60s `rate()` windows: keep `monitoring.alloy.scrape_interval` at 15s (30s works, 60s yields a single sample per window). Check with `count_over_time(node_load1{instance="<host>"}[5m])` (≈20 points at 15s) and re-run `make monitoring`. |
 | `make deploy` refuses root | Expected: the bootstrap half of `make deploy` runs as root and creates the `iac` account, then the node stack is deployed as `iac` (and refuses a root connection unless overridden); configure `users.iac.ssh.public_key`/`private_key` in `main.yml` (or set `allow_root_login=true`). |
 | SSH refuses the private key (`UNPROTECTED PRIVATE KEY FILE`, `are too open`) | The shared `scripts/run-with-ssh-agent.sh` starts the pinned Keychain agent, loads the vault keys and retries once. If it still fails, check the `users.<id>.ssh.private_key` paths and run `make agent-load`. |
 | `make deploy TAGS=sshd` failed and the host kept its previous login policy | Expected: the role reverted `/etc/ssh/sshd_config.d/00-sshd-hardening.conf` and failed. Read the task that failed (the key-only login probe is the usual one): the `iac` key must be authorized by `make deploy` and accepted by OpenSSH (`make agent-load` for a `/mnt/c` key). |
@@ -217,6 +220,11 @@ ssh <host> 'systemctl status firewall && nft list table inet basefw'
 - `SECRET_KEY` authenticates the node to the Panel — treat `vault.yml` as a live
   credential store and keep `NODE_PORT` off the public internet (the Panel reaches
   the node over the overlay).
+- Monitoring knobs in `host_vars/<host>/main.yml`: per-component
+  `monitoring.{node_exporter,crowdsec,alloy}.enabled`,
+  `monitoring.node_exporter.collectors`,
+  `monitoring.crowdsec.generate_webui_machine_password`, and Alloy journal
+  presets (`monitoring.alloy.journal_presets` / `journal_extras`).
 - Rotate project-generated secrets with `make rotate HOST=<host>` (or name
   specific keys as arguments/`SECRET=<key>`): it backs up the vault under
   `backup/vaults/<host>/`, replaces the selected generated values, then deploys.

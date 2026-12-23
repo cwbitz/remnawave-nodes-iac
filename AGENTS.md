@@ -233,6 +233,9 @@ Every tag is a role constant in `roles/*/vars/`, each with a
 | netbird-agent | ghcr.io | `netbird_agent_version` |
 | alloy | dockerhub | `alloy_version` |
 | nginx (verification receiver) | dockerhub | `alloy_verify_receiver_version` |
+| CrowdSec | packagecloud Debian repo (pinned) | `crowdsec_version` |
+| CrowdSec bouncer | Debian package (pinned) | `crowdsec_firewall_bouncer_version` |
+| CrowdSec blocklist importer | ghcr.io | `crowdsec_blocklist_import_version` |
 
 ## Testing and verification
 
