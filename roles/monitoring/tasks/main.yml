@@ -29,7 +29,7 @@
       - (overlay_ip | default('', true) | length) > 0
     fail_msg: >-
       The monitoring components bind the NetBird overlay address, so the agent
-      must be enabled (netbird.enabled, default false) and joined before the
+      must be enabled (netbird.enable, default false) and joined before the
       monitoring stack can start.
   when: not ansible_check_mode
 

@@ -54,7 +54,7 @@ pieces, each owned by a different layer:
 
 | Piece | Owner | Fails how |
 |---|---|---|
-| Kernel IPv6 enabled and `net.ipv6.bindv6only=0` | this project (`ipv6_enabled`) | Xray cannot bind `::` (node offline) when IPv6 is off; with `bindv6only=1` the listener silently accepts IPv6 only, so every IPv4 client is lost |
+| Kernel IPv6 enabled and `net.ipv6.bindv6only=0` | this project (`ipv6_enable`) | Xray cannot bind `::` (node offline) when IPv6 is off; with `bindv6only=1` the listener silently accepts IPv6 only, so every IPv4 client is lost |
 | `"listen": "::"` in the config profile | `docker-stack-iac` (Panel) | the inbounds stay IPv4-only |
 | A reachable address (A/AAAA or an IPv6 literal) | the operator's DNS / Panel host | clients never try the family |
 
