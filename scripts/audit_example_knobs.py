@@ -37,7 +37,7 @@ WIRING = {
     "ansible_core_min_version", "ansible_core_max_version",
     "ansible_core_allow_untested", "apt_lock_timeout",
     "users", "users_shell", "users_sudoers_file",
-    "users_root_pam_password", "users_admin_pam_password", "users_iac_pam_password",
+    "users_root_pam_password", "users_admin_pam_password", "users_iac_pam_password", "users_admin_pam_salt", "users_iac_pam_salt",
     "sshd_cfg", "sshd_permit_root_login",
     "sshd_password_authentication", "sshd_kbd_interactive_authentication",
 }

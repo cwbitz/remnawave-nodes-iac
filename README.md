@@ -181,7 +181,7 @@ every step — the bootstrap loop, `site.yml`, `agent`/`monitoring`, `dry-run` a
 | `make agent` | `agent.yml` | Join the nodes to the NetBird overlay only. |
 | `make monitoring` | `monitoring.yml` | overlay join + node_exporter + CrowdSec + firewall bouncer. |
 | `make update [HOST=]` | `site.yml` (after prompting) | Show the risk warning, require confirming `y` at the `N/y` prompt, rewrite the pinned image versions, then deploy to the selected nodes. |
-| `make rotate [SECRET...] HOST=` | `deploy` | Back up the host vault under `backup/vaults/<host>/`, rotate project-generated secrets (or just the named ones), then redeploy. Requires exactly one host. |
+| `make rotate [SECRET...] HOST=` | `deploy` | Policy-driven rotation (`rotate_policy.yml`); all current keys are operator/project/service `rotate: never`, so it refuses until a key is explicitly made eligible. Requires exactly one host. |
 | `make dry-run` | `site.yml --check --diff` | Safe preview. |
 | `make print [HOST=]` | — | Resolved host vars incl. decrypted vault. |
 

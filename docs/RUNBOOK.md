@@ -226,9 +226,10 @@ ssh <host> 'systemctl status firewall && nft list table inet basefw'
   `monitoring.node_exporter.collectors`,
   `monitoring.crowdsec.generate_webui_machine_password`, and Alloy journal
   presets (`monitoring.alloy.journal_presets` / `journal_extras`).
-- Rotate project-generated secrets with `make rotate HOST=<host>` (or name
-  specific keys as arguments/`SECRET=<key>`): it backs up the vault under
-  `backup/vaults/<host>/`, replaces the selected generated values, then deploys.
+- `make rotate [SECRET...] HOST=<host>` is policy-driven by
+  `rotate_policy.yml`. This project declares every vault key as operator-, project- or
+  service-owned with `rotate: never`, so no key is eligible and rotation is refused; update a credential deliberately (for example through the
+  Panel for `vault_remnanode_secret_key`) and save the vault with `make edit`.
 
 ## 8. Manual verification on a disposable host
 
