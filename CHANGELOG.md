@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.1.0](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.0.1...v8.1.0) (2026-12-25)
+
+
+### Features
+
+* **vault:** enforce rotate policy, add make set, and converge PAM passwords ([#26](https://github.com/cwbitz/remnawave-nodes-iac/issues/26)) ([8db07b1](https://github.com/cwbitz/remnawave-nodes-iac/commit/8db07b11ea05d9474b5c8d173b84beeb0540bbc3))
+
 ## [8.0.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.0.0...v8.0.1) (2026-12-23)
 
 
