@@ -79,10 +79,10 @@ the Remnawave Node). `HOST=<name>` restricts the bootstrap to that node.
   `HOST` when set). When `HOST` is set the host-key refresh covers only that
   host and a scan failure is fatal; a full deploy downgrades a failed host key
   scan to a warning and updates the rest.
-- `make rotate [SECRET...] HOST=<host>` — rotate project-generated vault secrets
-  (`ROTATE_VAULT_KEYS`), backing up the vault under `backup/vaults/<host>/` and
-  then deploying; positional/`SECRET=` names limit the rotated keys. Exactly one
-  host is required.
+- `make rotate [SECRET...] HOST=<host>` — policy-driven rotation
+  (`rotate_policy.yml`); all current keys are operator/project/service `rotate: never`, so no
+  key is auto-rotatable and a request is refused. Exactly
+  one host is required when a policy makes a key eligible.
 - `make update [HOST=]` — query Docker Hub / GHCR for newer stable tags matching
   each pinned image's prefix/suffix shape, show the consequences warning
   (container recreation, dropped proxy connections, possible upstream breaking

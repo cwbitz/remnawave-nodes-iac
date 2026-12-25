@@ -468,12 +468,10 @@
     - name: "Bootstrap | Record whether the iac and admin accounts already exist"
       ansible.builtin.set_fact:
         bootstrap_iac_exists: >-
-          {{ 'iac' in ((bootstrap_account_lookup.results[0].ansible_facts | default({}))
-              .getent_passwd | default({})) }}
+          {{ ((bootstrap_account_lookup.results[0].ansible_facts | default({})).getent_passwd | default({})).get('iac') is not none }}
         bootstrap_admin_exists: >-
-          {{ ((users | default({}, true)).get('admin') | default({}, true)).get('username', '')
-             in ((bootstrap_account_lookup.results[1].ansible_facts | default({}))
-                 .getent_passwd | default({})) }}
+          {{ (((bootstrap_account_lookup.results[1].ansible_facts | default({})).getent_passwd | default({})).get(
+                ((users | default({}, true)).get('admin') | default({}, true)).get('username', '')) is not none) }}
 
     - name: "Bootstrap | Resolve the service account settings"
       ansible.builtin.set_fact:

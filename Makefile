@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-SUPPORTED_MAKE_VARS := ANSIBLE_VAULT_PASSWORD_FILE ANS_PLAY CURDIR DEPLOY_ARG DEPLOY_GROUP DEPLOY_HOSTS DEPLOY_LIST FORCE HELP_TARGETS HOME HOST HOST_LIST HOST_LITERAL_BAD HOST_SINGLE_GUARD INV INVENTORY_DIR INVENTORY_HOSTS IP KEYCHAIN_AGENT KEYCHAIN_ASSET KEYCHAIN_BIN KEYCHAIN_CACHE KEYCHAIN_PIN KEYCHAIN_SHA256 KEYCHAIN_URL KEYCHAIN_VERSION MAKE MAKECMDGOALS MAKEFILE_LIST PLAYBOOK PORT ROTATE_APPLY ROTATE_POSITIONAL ROTATE_SECRETS ROTATE_VAULT_KEYS SECRET SHELL SSHPASS_BIN SSH_AGENT_ENV SSH_AGENT_FORCE SSH_AGENT_LOAD_PLAYBOOK SSH_AGENT_PREPARE SSH_AGENT_PROBE SSH_AGENT_RUN TAGS TAGS_ARG VAULT_CLI VAULT_PASSWORD_HINT VAULT_PYTHON comma mktemp secret v
+SUPPORTED_MAKE_VARS := ANSIBLE_VAULT_PASSWORD_FILE ANS_PLAY CURDIR DEPLOY_ARG DEPLOY_GROUP DEPLOY_HOSTS DEPLOY_LIST FORCE HELP_TARGETS HOME HOST HOST_LIST HOST_LITERAL_BAD HOST_SINGLE_GUARD INV INVENTORY_DIR INVENTORY_HOSTS IP KEYCHAIN_AGENT KEYCHAIN_ASSET KEYCHAIN_BIN KEYCHAIN_CACHE KEYCHAIN_PIN KEYCHAIN_SHA256 KEYCHAIN_URL KEYCHAIN_VERSION MAKE MAKECMDGOALS MAKEFILE_LIST PLAYBOOK PORT ROTATE_APPLY ROTATE_POSITIONAL ROTATE_SECRETS SECRET SHELL SSHPASS_BIN SSH_AGENT_ENV SSH_AGENT_FORCE SSH_AGENT_LOAD_PLAYBOOK SSH_AGENT_PREPARE SSH_AGENT_PROBE SSH_AGENT_RUN TAGS TAGS_ARG VAULT_CLI VAULT_PASSWORD_HINT VAULT_PYTHON comma mktemp secret v
 UNKNOWN_MAKE_VARS := $(filter-out $(SUPPORTED_MAKE_VARS),$(foreach v,$(.VARIABLES),$(if $(filter command line,$(origin $(v))),$(v))))
 ifneq ($(UNKNOWN_MAKE_VARS),)
 $(error unsupported variable(s): $(UNKNOWN_MAKE_VARS))
@@ -104,7 +104,7 @@ agent-check: ensure-keychain
 	fi
 
 .PHONY: help
-HELP_TARGETS := install prep edit view rotate \
+HELP_TARGETS := install prep edit view rotate set \
                 deploy update dry-run print \
                 help
 
@@ -374,6 +374,7 @@ lint: vault-init validate-knobs
 	$(ANS_PLAY) --syntax-check tests/knob_contract.yml
 	$(ANS_PLAY) -i localhost, tests/knob_contract.yml
 	python3 scripts/audit_example_knobs.py
+	python3 scripts/rotate_vault.py --check-policy rotate_policy.yml
 	python3 scripts/check_host_keys.py
 	python3 scripts/check_repo_privacy.py
 	python3 scripts/check_script_modes.py
@@ -438,14 +439,34 @@ ROTATE_SECRETS := $(strip $(subst $(comma), ,$(SECRET)) $(ROTATE_POSITIONAL))
 ifneq ($(filter rotate,$(MAKECMDGOALS)),)
 $(foreach secret,$(ROTATE_POSITIONAL),$(eval $(secret):; @:))
 endif
-ROTATE_VAULT_KEYS := vault_crowdsec_blocklist_import_bouncer_key vault_crowdsec_blocklist_import_machine_password vault_crowdsec_webui_machine_password vault_user_admin_pam_password vault_user_iac_pam_password
 ROTATE_APPLY := deploy
+POLICY := rotate_policy.yml
 
 .PHONY: rotate
-rotate: vault-init ## Rotate project-generated vault secrets; make rotate <SECRET>... HOST=<host> (default: all generated)
+rotate: vault-init ## Rotate eligible vault secrets per rotate_policy.yml; make rotate <SECRET>... HOST=<host> (default: all eligible)
 	@set -e; hosts="$(strip $(subst $(comma), ,$(DEPLOY_HOSTS)))"; set -- $$hosts; if [ "$$#" -ne 1 ]; then echo "ERROR: rotate needs exactly one HOST; pass HOST=<host>." >&2; exit 2; fi; host="$$1"; \
 	python3 $(CURDIR)/scripts/rotate_vault.py "inventory/host_vars/$$host/vault.yml" \
+		--policy "$(POLICY)" \
 		--backup-dir "backup/vaults/$$host" \
-		--allowed "$(ROTATE_VAULT_KEYS)" \
-		$(if $(ROTATE_SECRETS),--keys "$(ROTATE_SECRETS)",--keys "$(ROTATE_VAULT_KEYS)"); \
-	$(MAKE) --no-print-directory $(ROTATE_APPLY) HOST="$$host"
+		--host "$$host" \
+		--inventory "$(INV)" \
+		$(if $(ROTATE_SECRETS),--keys "$(ROTATE_SECRETS)") \
+		--apply "$(MAKE) --no-print-directory $(ROTATE_APPLY) HOST=$$host"
+
+SET_APPLY := deploy
+SET_POSITIONAL := $(if $(filter set,$(MAKECMDGOALS)),$(filter-out set,$(MAKECMDGOALS)),)
+SET_SECRETS := $(strip $(subst $(comma), ,$(SECRET)) $(SET_POSITIONAL))
+ifneq ($(filter set,$(MAKECMDGOALS)),)
+$(foreach secret,$(SET_POSITIONAL),$(eval $(secret):; @:))
+endif
+
+.PHONY: set
+set: vault-init ## Set vault secrets from hidden input, then apply; make set <VAULT>... HOST=<host>
+	@set -e; hosts="$(strip $(subst $(comma), ,$(DEPLOY_HOSTS)))"; set -- $$hosts; if [ "$$#" -ne 1 ]; then echo "ERROR: set needs exactly one HOST; pass HOST=<host>." >&2; exit 2; fi; host="$$1"; \
+	python3 $(CURDIR)/scripts/set_vault_secret.py "inventory/host_vars/$$host/vault.yml" \
+		--policy "$(POLICY)" \
+		--backup-dir "backup/vaults/$$host" \
+		--host "$$host" \
+		--inventory "$(INV)" \
+		--keys "$(SET_SECRETS)" \
+		--apply "$(MAKE) --no-print-directory $(SET_APPLY) HOST=$$host"

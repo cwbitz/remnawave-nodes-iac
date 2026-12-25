@@ -1,0 +1,41 @@
+---
+vault_crowdsec_blocklist_import_bouncer_key:
+  owner: project
+  rotate: never
+  set: manual
+  verify: manual
+vault_crowdsec_blocklist_import_machine_password:
+  owner: project
+  rotate: never
+  set: manual
+  verify: manual
+vault_crowdsec_webui_machine_password:
+  owner: project
+  rotate: never
+  set: manual
+  verify: manual
+vault_netbird_setup_key:
+  owner: operator
+  rotate: never
+  set: manual
+  verify: manual
+vault_remnanode_secret_key:
+  owner: service
+  rotate: never
+  set: manual
+  verify: manual
+vault_user_admin_pam_password:
+  owner: project
+  rotate: never
+  set: apply
+  verify: shadow
+vault_user_iac_pam_password:
+  owner: project
+  rotate: never
+  set: apply
+  verify: shadow
+vault_user_root_pam_password:
+  owner: operator
+  rotate: never
+  set: manual
+  verify: manual
