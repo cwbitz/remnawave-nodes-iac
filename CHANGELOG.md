@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.1.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.1.1...v8.1.2) (2026-12-26)
+
+
+### Documentation
+
+* standardize README Quick Start and target reference ([#30](https://github.com/cwbitz/remnawave-nodes-iac/issues/30)) ([ebe7fa2](https://github.com/cwbitz/remnawave-nodes-iac/commit/ebe7fa2a5013753d31b3d2dccb3ee8c1fc3b1857))
+
 ## [8.1.1](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.1.0...v8.1.1) (2026-12-26)
 
 
