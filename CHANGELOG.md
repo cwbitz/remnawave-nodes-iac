@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.1.3](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.1.2...v8.1.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bootstrap:** add admin as the last SSH bootstrap identity ([#32](https://github.com/cwbitz/remnawave-nodes-iac/issues/32)) ([e3d987f](https://github.com/cwbitz/remnawave-nodes-iac/commit/e3d987f6cc252b03fce09df61db1d93a7d485188))
+
 ## [8.1.2](https://github.com/cwbitz/remnawave-nodes-iac/compare/v8.1.1...v8.1.2) (2026-12-26)
 
 
