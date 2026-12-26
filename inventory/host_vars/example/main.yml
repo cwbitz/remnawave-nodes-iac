@@ -18,7 +18,10 @@ is_test_host: false
 
 # --- SSH connection identities ------------------------------------------------
 # Account name and key paths are non-secret (passwords stay in vault.yml).
-# The optional human `admin` account may be renamed; `iac` is a fixed name. It is
+# The optional human `admin` account may be renamed; `iac` is a fixed name. A
+# non-empty `users.admin.username` enables the account; the bootstrap probe tries
+# [iac, root, admin] and uses the admin private_key (or password auth) plus the
+# vault admin password for sudo. It is
 # created only while users.admin.username is set: console login + sudo, always
 # with a password (generated into vault_user_admin_pam_password when empty) plus any
 # configured public key.
@@ -28,6 +31,11 @@ users:
       public_key: ""
       private_key: ""
   iac:
+    ssh:
+      public_key: ""
+      private_key: ""
+  admin:
+    username: ""
     ssh:
       public_key: ""
       private_key: ""

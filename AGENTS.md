@@ -218,9 +218,11 @@ Shared by the `*-iac` repos; keep this chain statically resolvable so
   it never creates a play target.
 - **The probe must verify escalation, not just login.** An identity other than
   `root` is usable only when it can actually become root: proven with
-  `sudo -n true` for the NOPASSWD `iac` account; the `root` identity needs no
-  escalation. A half-provisioned account (login OK, sudoers not yet written)
-  must never be chosen, or the bootstrap can no longer repair that host.
+  `sudo -n true` for the NOPASSWD `iac` account, while the password-sudo
+  `admin` identity is proven with `sudo -S` and its password; the `root`
+  identity needs no escalation. The probe order is `iac -> root -> admin`; a
+  half-provisioned account (login OK, sudoers not yet written) must never be
+  chosen, or the bootstrap can no longer repair that host.
 
 ### Image version baseline
 

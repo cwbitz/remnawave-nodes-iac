@@ -21,7 +21,7 @@ conventions and gotchas.
   the vault holds the account passwords, `vault_netbird_setup_key` and the
   Remnawave node secret `vault_remnanode_secret_key` (copied from the Panel's
   node). Edit the vault with `make edit HOST=<host>`.
-- The bootstrap part of `make deploy` probes `[iac, root]`, creates/repairs the
+- The bootstrap part of `make deploy` probes `[iac, root, admin]`, creates/repairs the
   non-root `iac` service account and authorizes its key on first run; subsequent
   deploys connect as `iac` (unless `allow_root_login=true`).
 - SSH administration is managed by `roles/sshd` on every `site.yml` run
