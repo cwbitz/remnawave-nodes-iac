@@ -140,7 +140,9 @@ discovers (`endpoint` by default: route-less, no exit/LAN routes).
   Keychain 3 (an ssh-agent fallback used only when a private key's permissions are
   rejected by OpenSSH, e.g. under WSL).
 
-## Quickstart
+## Quick Start
+
+Run `make help` for the public target list. A minimal first deployment:
 
 ```bash
 # 1. Toolchain + collections
@@ -153,16 +155,16 @@ make install
 #    (otherwise the entry keeps the CHANGE_ME_HOST_IP placeholder the site
 #    preflight rejects), PORT sets ansible_port.
 make prep HOST=remnanode-1 IP=203.0.113.10
-#    - edit inventory/host_vars/remnanode-1/main.yml   (non-secret: NODE_PORT,
-#      NetBird URL, SSH key paths, ...)
-#    - edit the encrypted vault:
-make edit HOST=remnanode-1
-#      (passwords, NetBird setup key, SECRET_KEY)
 
-# 3. Bootstrap once, then dry-run and deploy
+# 3. Fill inventory/host_vars/remnanode-1/main.yml (non-secret: NODE_PORT,
+#    NetBird URL, SSH key paths, ...), then edit the encrypted vault
+#    (passwords, NetBird setup key, SECRET_KEY):
+make edit HOST=remnanode-1
+
+# 4. Deploy (bootstraps iac on the first run, then applies the node stack)
 make deploy
+# Optional: preview convergence once the host is bootstrapped
 make dry-run
-make deploy
 ```
 
 `make deploy` is the one-shot entry point: it bootstraps **every** host in the
@@ -173,25 +175,30 @@ runs first and creates it. `HOST=<name>` (or a comma-separated list) restricts
 every step — the bootstrap loop, `site.yml`, `agent`/`monitoring`, `dry-run` and
 `print` — to those nodes; without it the deploy covers every `remnanodes` host.
 
-## Entry points
+## Makefile Targets
+
+Run `make help` for the public target list (below). Internal and stage targets
+are hidden from `make help` and documented in [`AGENTS.md`](AGENTS.md) /
+[`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 
 | Target | Playbook | What it does |
 |---|---|---|
-| `make deploy` | `bootstrap.yml` (every selected node) + `site.yml` | Bootstrap every selected node (SSH identity probe, `iac` account, Docker), then the full node stack: agent/monitoring + Remnawave Node. `HOST=<name>` targets a subset. |
-| `make agent` | `agent.yml` | Join the nodes to the NetBird overlay only. |
-| `make monitoring` | `monitoring.yml` | overlay join + node_exporter + CrowdSec + firewall bouncer. |
-| `make update [HOST=]` | `site.yml` (after prompting) | Show the risk warning, require confirming `y` at the `N/y` prompt, rewrite the pinned image versions, then deploy to the selected nodes. |
+| `make install` | — | Install the pinned toolchain, Ansible collections and control-node dependencies |
+| `make prep [HOST=<node>]` | — | Scaffold a node: inventory entry + `host_vars/<host>/` (including the encrypted vault) |
+| `make edit [HOST=]` / `make view [HOST=]` | — | Edit one node's vault (keys sorted on save) / print every node's vault, or one with `HOST` |
 | `make rotate [SECRET...] HOST=` | `deploy` | Policy-driven rotation (`rotate_policy.yml`); all current keys are operator/project/service `rotate: never`, so it refuses until a key is explicitly made eligible. Requires exactly one host. |
 | `make set <VAULT>... HOST=<host>` | `deploy` | Replace eligible vault secrets from hidden input, back up and atomically write the vault, then deploy; keys declared `set: manual` (including persistent state) are refused. Requires exactly one host. |
-| `make view [HOST=]` | — | Print every node's vault, or one with `HOST` (decrypted). |
-| `make dry-run` | `site.yml --check --diff` | Safe preview. |
+| `make deploy [HOST=] [TAGS=]` | `bootstrap.yml` + `site.yml` | Bootstrap every selected node (SSH identity probe, `iac` account, Docker), then the full node stack: agent/monitoring + Remnawave Node. `HOST=<name>` targets a subset. |
+| `make update [HOST=]` | `site.yml` (after prompting) | Show the risk warning, require confirming `y` at the `N/y` prompt, rewrite the pinned image versions, then deploy to the selected nodes. |
+| `make dry-run [HOST=]` | `site.yml --check --diff` | Safe preview. |
 | `make print [HOST=]` | — | Resolved host vars incl. decrypted vault. |
+| `make help` | — | Show the public target list. |
 
 `make deploy TAGS=remnanode` (or `TAGS=monitoring`, `TAGS=firewall`, `TAGS=sshd`,
 `TAGS=agent`, `TAGS=users`) runs only that role. The internal `make lint` (syntax
 check + `ansible-lint`, yamllint, shellcheck, Python compile, knob contract,
-example/design audits, host-key/privacy checks, gitleaks) is hidden from
-`make help`; the helper unit tests are the separate `make test`.
+example/design audits, host-key/privacy checks, gitleaks) and `make test` (the
+helper unit suite) are hidden from `make help` and run in CI.
 
 ## Secrets
 
