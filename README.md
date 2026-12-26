@@ -182,6 +182,8 @@ every step — the bootstrap loop, `site.yml`, `agent`/`monitoring`, `dry-run` a
 | `make monitoring` | `monitoring.yml` | overlay join + node_exporter + CrowdSec + firewall bouncer. |
 | `make update [HOST=]` | `site.yml` (after prompting) | Show the risk warning, require confirming `y` at the `N/y` prompt, rewrite the pinned image versions, then deploy to the selected nodes. |
 | `make rotate [SECRET...] HOST=` | `deploy` | Policy-driven rotation (`rotate_policy.yml`); all current keys are operator/project/service `rotate: never`, so it refuses until a key is explicitly made eligible. Requires exactly one host. |
+| `make set <VAULT>... HOST=<host>` | `deploy` | Replace eligible vault secrets from hidden input, back up and atomically write the vault, then deploy; keys declared `set: manual` (including persistent state) are refused. Requires exactly one host. |
+| `make view [HOST=]` | — | Print every node's vault, or one with `HOST` (decrypted). |
 | `make dry-run` | `site.yml --check --diff` | Safe preview. |
 | `make print [HOST=]` | — | Resolved host vars incl. decrypted vault. |
 
