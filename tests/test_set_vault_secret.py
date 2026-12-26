@@ -296,3 +296,38 @@ def test_pam_key_with_key_fallback_applies_and_prints_shadow_verify(tmp_path, wr
     assert result.returncode == 0, result.stderr
     assert "shadow hash verified during apply: vault_user_admin_pam_password" in result.stdout
     assert applied.exists()
+
+def test_pam_key_accepts_admin_key_fallback(tmp_path, write_file):
+    vault_bin, vault, policy, template, backup = setup(tmp_path, write_file)
+    script = os.path.join(os.path.dirname(__file__), "..", "scripts", "set_vault_secret.py")
+    inventory = write_file(
+        "hosts-admin-key.yml",
+        "all:\n  hosts:\n    host-1:\n      users:\n        admin:\n          username: operator\n          ssh:\n            private_key: /tmp/id_ed25519_admin\n",
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            script,
+            str(vault),
+            "--policy",
+            str(policy),
+            "--backup-dir",
+            str(backup),
+            "--template",
+            str(template),
+            "--host",
+            "host-1",
+            "--inventory",
+            str(inventory),
+            "--keys",
+            "vault_user_admin_pam_password",
+            "--stdin-json",
+        ],
+        input='{"vault_user_admin_pam_password":"pam-new-secret"}',
+        capture_output=True,
+        text=True,
+        env={**os.environ, "ANSIBLE_VAULT_BIN": str(vault_bin)},
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "updated vault keys: vault_user_admin_pam_password" in result.stdout

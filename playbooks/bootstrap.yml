@@ -1,5 +1,5 @@
 ---
-- name: Probe the SSH identities (iac -> root)
+- name: Probe the SSH identities (iac -> root -> admin)
   hosts: localhost
   connection: local
   become: false
@@ -10,8 +10,20 @@
     remnawave_target: "{{ hostvars[bootstrap_target] | default({}) }}"
     probe_host: "{{ remnawave_target.ansible_host | default('') }}"
     probe_port: "{{ remnawave_target.ansible_port | default(22) }}"
-    probe_identities: ['iac', 'root']
+    probe_identities: ['iac', 'root', 'admin']
     probe_credentials_dir: "{{ playbook_dir }}/../.cache/ansible/probe-credentials"
+    probe_admin_username: >-
+      {{ ((((remnawave_target.users | default({}, true)).get('admin', {}) | default({}, true))
+            .get('username', '') | default('', true) | string | trim)) }}
+    probe_admin_privkey: >-
+      {{ ((((remnawave_target.users | default({}, true)).get('admin', {}) | default({}, true))
+            .get('ssh', {}) | default({}, true)).get('private_key', '') | default('', true)) }}
+    probe_iac_privkey: >-
+      {{ ((((remnawave_target.users | default({}, true)).get('iac', {}) | default({}, true))
+            .get('ssh', {}) | default({}, true)).get('private_key', '') | default('', true)) }}
+    probe_root_privkey: >-
+      {{ ((((remnawave_target.users | default({}, true)).get('root', {}) | default({}, true))
+            .get('ssh', {}) | default({}, true)).get('private_key', '') | default('', true)) }}
   tasks:
     - name: "Probe | Assert a bootstrap target was resolved"
       ansible.builtin.assert:
@@ -33,7 +45,11 @@
       ansible.builtin.copy:
         content: |
           {% for id in probe_identities %}
+          {% if id == 'admin' %}
+          PROBE_ADMIN_USER={{ probe_admin_username | quote }}
+          {% else %}
           PROBE_{{ id | upper }}_USER={{ ('iac' if id == 'iac' else 'root') | quote }}
+          {% endif %}
           PROBE_{{ id | upper }}_PW={{ remnawave_target['users_' ~ id ~ '_pam_password'] | quote }}
           PROBE_{{ id | upper }}_KEY={{ ((remnawave_target.users | default({}, true)).get(id, {}).get('ssh', {}).get('private_key', '')) | quote }}
           {% endfor %}
@@ -72,18 +88,24 @@
           remote="true"
           if [ "$id" = "IAC" ]; then
             remote="sudo -n true"
+          elif [ "$id" = "ADMIN" ]; then
+            remote="sudo -S -p '' true"
           fi
           if [ -n "$pw" ]; then
-            SSHPASS="$pw" timeout "$CMD_TIMEOUT" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>"$err" && return 0
+            if [ "$id" = "ADMIN" ]; then
+              printf '%s\n' "$pw" | SSHPASS="$pw" timeout "$CMD_TIMEOUT" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>"$err" && return 0
+            else
+              SSHPASS="$pw" timeout "$CMD_TIMEOUT" sshpass -e ssh $base $kopt "$user@$HOST" "$remote" >/dev/null 2>"$err" && return 0
+            fi
           else
-            timeout "$CMD_TIMEOUT" ssh $base -o BatchMode=yes $kopt "$user@$HOST" "$remote" >/dev/null 2>"$err" && return 0
+            timeout "$CMD_TIMEOUT" ssh $base -o BatchMode=yes $kopt "$user@$HOST" "$remote" </dev/null >/dev/null 2>"$err" && return 0
           fi
           if grep -qE 'REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed' "$err"; then
             hostkey_problem=1
           fi
           return 1
         }
-        for id in ${PROBE_IDENTITIES:-IAC ROOT}; do
+        for id in ${PROBE_IDENTITIES:-IAC ROOT ADMIN}; do
           if try_identity "$id"; then echo "$id"; exit 0; fi
         done
         [ "$hostkey_problem" -eq 1 ] && echo HOSTKEY
@@ -122,11 +144,13 @@
         that:
           - probe.rc == 0
         fail_msg: >-
-          Could not log in as iac or root with the configured credentials.
+          Could not log in as iac, root or admin with the configured credentials.
           Check inventory/host_vars/<host>/vault.yml for the passwords
-          (vault_user_iac_pam_password, vault_user_root_pam_password) and the main.yml
-          next to it for the key paths (users.iac.ssh.private_key,
-          users.root.ssh.private_key), plus the host.
+          (vault_user_iac_pam_password, vault_user_root_pam_password,
+          vault_user_admin_pam_password) and the main.yml next to it for the key
+          paths (users.iac.ssh.private_key, users.root.ssh.private_key,
+          users.admin.ssh.private_key), plus the host. The admin fallback needs
+          password sudo (vault_user_admin_pam_password).
       when: probe.stdout | trim != 'HOSTKEY'
 
     - name: "Probe | Record the working identity"
@@ -134,16 +158,19 @@
         probe_identity: "{{ probe.stdout | trim }}"
     - name: "Probe | Resolve the chosen connection settings"
       ansible.builtin.set_fact:
-        probe_chosen: >-
-          {{ {'user': 'iac',
-              'password': remnawave_target.users_iac_pam_password,
-              'privkey': remnawave_target.users.iac.ssh.private_key,
-              'become': true}
-             if (probe_identity | lower) == 'iac' else
-             {'user': 'root',
-              'password': remnawave_target.users_root_pam_password,
-              'privkey': ((remnawave_target.users | default({}, true)).get('root', {}).get('ssh', {}).get('private_key', '')),
-              'become': false} }}
+        probe_chosen:
+          user: >-
+            {{ 'iac' if (probe_identity | lower) == 'iac'
+               else (probe_admin_username if (probe_identity | lower) == 'admin' else 'root') }}
+          password: >-
+            {{ remnawave_target.users_iac_pam_password if (probe_identity | lower) == 'iac'
+               else (remnawave_target.users_admin_pam_password if (probe_identity | lower) == 'admin'
+                     else remnawave_target.users_root_pam_password) }}
+          privkey: >-
+            {{ probe_iac_privkey if (probe_identity | lower) == 'iac'
+               else (probe_admin_privkey if (probe_identity | lower) == 'admin'
+                     else probe_root_privkey) }}
+          become: "{{ (probe_identity | lower) != 'root' }}"
       no_log: true
 
     - name: "Probe | Register the probed identity on the target host"

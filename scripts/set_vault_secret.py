@@ -170,11 +170,18 @@ def main(argv=None) -> int:
             users = hostvars.get("users") or {}
             iac_key = (((users.get("iac") or {}).get("ssh") or {}).get("private_key") or "")
             root_key = (((users.get("root") or {}).get("ssh") or {}).get("private_key") or "")
+            admin_key = (((users.get("admin") or {}).get("ssh") or {}).get("private_key") or "")
             root_pw = hostvars.get("vault_user_root_pam_password") or ""
-            if not (str(iac_key).strip() or str(root_key).strip() or str(root_pw).strip()):
+            if not (
+                str(iac_key).strip()
+                or str(root_key).strip()
+                or str(admin_key).strip()
+                or str(root_pw).strip()
+            ):
                 raise PolicyError(
                     "refusing PAM key set without an independent bootstrap path: configure "
-                    "users.iac.ssh.private_key, users.root.ssh.private_key, or vault_user_root_pam_password "
+                    "users.iac.ssh.private_key, users.root.ssh.private_key, "
+                    "users.admin.ssh.private_key, or vault_user_root_pam_password "
                     "so bootstrap can connect after the vault changes"
                 )
         verifications = {key: entries[key].get("verify", "manual") for key in requested}

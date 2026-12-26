@@ -28,11 +28,11 @@
       - (item.value.ssh | default({}, true)) is mapping
       - >-
         ((item.value.ssh | default({}, true)).keys() | default([])
-         | difference(['public_key', 'private_key'] if item.key != 'admin' else ['public_key'])
+         | difference(['public_key', 'private_key'])
          | length) == 0
     fail_msg: >-
       users.{{ item.key }} is invalid: check ssh keys (root/iac allow
-      public_key and private_key; admin allows public_key).
+      public_key and private_key).
     quiet: true
   loop: "{{ users | dict2items }}"
   loop_control:

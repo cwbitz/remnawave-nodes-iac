@@ -37,7 +37,7 @@ Panel, the management URL + a setup key for the overlay).
 ```
 
 1. **Host bootstrap** (`playbooks/bootstrap.yml`, `make deploy`): probes
-   the SSH identities `iac → root`, creates the
+   the SSH identities `iac → root → admin`, creates the
    least-privilege `iac` automation account (NOPASSWD sudo) when needed, and installs Docker
    Engine + the Compose v2 plugin. Optionally sets APT/Docker registry mirrors
    and the kernel IPv6 switches (`ipv6_enable`) that the Panel's dual-stack

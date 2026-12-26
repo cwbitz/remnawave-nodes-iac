@@ -6,11 +6,13 @@ itself); mirror and tuning knobs are opt-in. It targets one host at a time.
 
 ## What it does
 
-1. **Probes the SSH identities** `[iac, root]` (key first, then password) and
-   uses the first that can escalate: `iac` is proven with `sudo -n`, and `root`
-   needs no escalation. A host key that does not match `known_hosts` is reported
-   as such (verify the fingerprint, then `FORCE=1` or `make hostkeys FORCE=1`)
-   instead of as a credential failure.
+1. **Probes the SSH identities** `[iac, root, admin]` (key first, then password)
+   and uses the first that can escalate: `iac` is proven with `sudo -n`, `root`
+   needs no escalation, and `admin` is proven with password sudo (`sudo -S`)
+   using `vault_user_admin_pam_password` (login key from
+   `users.admin.ssh.private_key`). A host key that does not match `known_hosts`
+   is reported as such (verify the fingerprint, then `FORCE=1` or
+   `make hostkeys FORCE=1`) instead of as a credential failure.
 2. **Creates/repairs the `iac` automation account** (`uid`/`gid` 6000 by default,
    group `iac`) with NOPASSWD sudo in `/etc/sudoers.d/iac`, unless it already
    connected as `iac`. Key mode is selected by
