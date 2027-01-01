@@ -202,13 +202,14 @@ def main(argv):
     if after == before:
         return 0
 
-    mode = os.stat(path).st_mode & 0o777
-    handle, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), suffix=".yml")
+    target = os.path.realpath(path)
+    mode = os.stat(target).st_mode & 0o777
+    handle, tmp = tempfile.mkstemp(dir=os.path.dirname(target), suffix=".yml")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as out:
             out.write(after)
         os.chmod(tmp, mode)
-        os.replace(tmp, path)
+        os.replace(tmp, target)
     except BaseException:
         if os.path.exists(tmp):
             os.unlink(tmp)
