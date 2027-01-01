@@ -114,7 +114,7 @@ def main(argv=None) -> int:
     if not 1 <= len(args) <= 2:
         print("usage: format_vault.py <plaintext-vault.yml> [template-vault.yml]", file=sys.stderr)
         return 2
-    path = Path(args[0])
+    path = Path(args[0]).resolve()
     template_path = Path(args[1]) if len(args) == 2 else DEFAULT_TEMPLATE
     try:
         before = path.read_text(encoding="utf-8")

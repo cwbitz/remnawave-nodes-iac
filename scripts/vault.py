@@ -66,7 +66,7 @@ def write_encrypted(
     vault: VaultLib | None = None,
     mode: int | None = None,
 ) -> None:
-    target = Path(path)
+    target = Path(path).resolve()
     vault = vault or load_lib()
     encrypted = vault.encrypt(plaintext)
     if vault.decrypt(encrypted) != plaintext:

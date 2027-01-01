@@ -400,7 +400,8 @@ def decrypt(vault_bin: str, path: Path) -> str:
 
 
 def encrypt(vault_bin: str, text: str, path: Path) -> None:
-    with tempfile.TemporaryDirectory(dir=str(path.parent), prefix=".rotate-") as tmp:
+    target = path.resolve()
+    with tempfile.TemporaryDirectory(dir=str(target.parent), prefix=".rotate-") as tmp:
         plain = Path(tmp) / "plain.yml"
         encrypted = Path(tmp) / "vault.yml"
         plain.write_text(text, encoding="utf-8")
@@ -414,8 +415,8 @@ def encrypt(vault_bin: str, text: str, path: Path) -> None:
         check = subprocess.run([vault_bin, "view", str(encrypted)], capture_output=True)
         if check.returncode != 0 or check.stdout.decode("utf-8") != text:
             raise RuntimeError("refusing to write the vault: encrypted result did not round-trip")
-        os.chmod(encrypted, path.stat().st_mode & 0o777)
-        os.replace(encrypted, path)
+        os.chmod(encrypted, target.stat().st_mode & 0o777)
+        os.replace(encrypted, target)
 
 
 def resolve_requested(
